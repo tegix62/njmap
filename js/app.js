@@ -16,6 +16,7 @@ import { initGridGame } from './gridgame.js';
 import { initGridClassic } from './gridclassic.js';
 import { initFrames } from './frames.js';
 import { initOrbit } from './orbit.js';
+import { initWall } from './wall.js';
 import { createLooks } from './looks.js';
 import { createToolbar } from './toolbar.js';
 import { createPerfTest } from './perftest.js';
@@ -85,7 +86,7 @@ function askRegion() {
 
 async function main() {
   // the home page: Goblin mode or Normal mode (remembered for this session)
-  const entry = await askHome();
+  const entry = new URLSearchParams(location.search).has('wall') ? 'nj' : await askHome();   // ?wall: straight to the New Jersey tour
   // the two maps on the home page: open the one chosen (saved as your map, as the in-app switcher does)
   const MAP_ENTRY = { nj: 'nj', nyc: 'manhattan' };
   if (MAP_ENTRY[entry] && activeRegion().id !== MAP_ENTRY[entry]) { switchRegion(MAP_ENTRY[entry]); return; }
@@ -797,6 +798,7 @@ async function main() {
   if (new URLSearchParams(location.search).has('debug')) window.njtf = ctx;   // for scripted browser tests
   setMode(SIDE_MODES.includes(entry) ? entry : normalMode());
   document.body.classList.add('ready');
+  if (new URLSearchParams(location.search).has('wall')) { setMode('explore'); initWall(ctx); }   // always-on tablet: a drifting tour
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // When a new version takes over, reload once so you see it right away. In the

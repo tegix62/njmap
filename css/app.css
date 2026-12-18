@@ -4284,3 +4284,8 @@ body.deep-on #edges { display: none !important; }   /* the shading outside New J
 #deep.playing::after { content: '▶ Playing · tap to read'; position: absolute; right: 14px; top: 12px; font: 700 12px system-ui, sans-serif; color: #8a5a2b; background: #f3ebdc; padding: 4px 10px; border-radius: 999px; }
 body.dp-playing #deepcap { font-size: 17px; line-height: 1.4; padding: 12px 16px; }
 body.dp-playing .maplibregl-ctrl-bottom-left, body.dp-playing .maplibregl-ctrl-bottom-right { visibility: hidden; }   /* the credits come back with the panel */
+
+/* Wall mode (?wall): no controls while the tour runs; any touch brings them back for a minute */
+body.wall.wall-run #tabs, body.wall.wall-run #fabs, body.wall.wall-run #hud, body.wall.wall-run #sheet,
+body.wall.wall-run #edges, body.wall.wall-run #toast { display: none !important; }
+body.wall { -webkit-user-select: none; user-select: none; }
