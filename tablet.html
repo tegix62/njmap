@@ -40,7 +40,13 @@ canvas{display:block;width:100%;height:100%}
     }
     return { rings: rings, b: [x0, y0, x1, y1], p: f.properties };
   }
-  function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003; return h; }
+  // one calm tone per county (hue, saturation), spread round the colour wheel by county order
+  var TONES = [[205,38],[165,34],[35,40],[265,30],[130,30],[350,36],[190,40],[55,34],[295,28],[15,40],[225,36],[95,30]];
+  var cIdx = {}, cN = 0;
+  function tone(c) { if (!(c in cIdx)) cIdx[c] = cN++; return TONES[cIdx[c] % TONES.length]; }
+  function townFill(p) { var t = tone(p.c), l = 21 + (hash(p.n) % 7); return 'hsl(' + t[0] + ',' + t[1] + '%,' + l + '%)'; }
+  function townLit(p) { var t = tone(p.c); return 'hsl(' + t[0] + ',' + (t[1] + 30) + '%,58%)'; }
 
   var xhr = new XMLHttpRequest();
   xhr.open('GET', 'data/nj.topo.json');
@@ -51,7 +57,7 @@ canvas{display:block;width:100%;height:100%}
     for (var i = 0; i < ms.length; i++) {
       var m = prep(ms[i], true);
       m.pt = proj(ls[i].geometry.coordinates);
-      m.fill = 'hsl(' + hue(m.p.c) + ',32%,24%)';
+      m.fill = townFill(m.p);
       towns.push(m);
     }
     for (var j = 0; j < cs.length; j++) counties.push(prep(cs[j], false));
@@ -107,36 +113,62 @@ canvas{display:block;width:100%;height:100%}
       cx2.closePath();
     }
   }
+  var bg = null, bgW = 0, bgH = 0;
+  function makeBg() {
+    bg = document.createElement('canvas'); bg.width = bgW = W; bg.height = bgH = H;
+    var c = bg.getContext('2d');
+    var g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.1, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, '#16233d'); g.addColorStop(1, '#070b14');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  var vig = null;
+  function makeVig() {
+    vig = document.createElement('canvas'); vig.width = W; vig.height = H;
+    var c = vig.getContext('2d');
+    var g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.8);
+    g.addColorStop(0, 'rgba(5,8,14,0)'); g.addColorStop(1, 'rgba(5,8,14,0.65)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    var b = c.createLinearGradient(0, H - 170, 0, H); b.addColorStop(0, 'rgba(5,8,14,0)'); b.addColorStop(1, 'rgba(5,8,14,0.85)');
+    c.fillStyle = b; c.fillRect(0, H - 170, W, 170);
+  }
   function draw() {
-    cx2.fillStyle = '#0b1220'; cx2.fillRect(0, 0, W, H);
-    var i, m;
+    if (!bg || bgW !== W || bgH !== H) { makeBg(); makeVig(); }
+    cx2.drawImage(bg, 0, 0);
+    var i, m, wide = cam.z < fitZ() * 3;
     cx2.lineJoin = 'round';
-    cx2.lineWidth = 1; cx2.strokeStyle = 'rgba(255,255,255,0.13)';
+    cx2.lineWidth = wide ? 0.6 : 1; cx2.strokeStyle = 'rgba(8,12,22,0.7)';
     for (i = 0; i < towns.length; i++) {
       m = towns[i]; if (!visible(m.b) || m === cur) continue;
       cx2.beginPath(); trace(m); cx2.fillStyle = m.fill; cx2.fill(); cx2.stroke();
     }
-    if (cur) { cx2.beginPath(); trace(cur); cx2.fillStyle = 'hsl(' + hue(cur.p.c) + ',55%,42%)'; cx2.fill(); cx2.lineWidth = 3; cx2.strokeStyle = '#fff'; cx2.stroke(); }
-    cx2.lineWidth = 2; cx2.strokeStyle = 'rgba(255,255,255,0.45)';
+    // county lines, then the current town with a soft glow
+    cx2.lineWidth = wide ? 1.2 : 2; cx2.strokeStyle = 'rgba(214,225,245,0.38)';
     for (i = 0; i < counties.length; i++) { if (!visible(counties[i].b)) continue; cx2.beginPath(); trace(counties[i]); cx2.stroke(); }
-    // names of the towns on screen, once zoomed in far enough to fit them
-    if (cam.z > fitZ() * 4) {
-      cx2.textAlign = 'center'; cx2.textBaseline = 'middle';
-      var fs = Math.max(11, Math.min(20, cam.z / fitZ() * 1.6));
-      cx2.font = fs + 'px sans-serif';
-      for (i = 0; i < towns.length; i++) {
-        m = towns[i]; var px = sx(m.pt[0]), py = sy(m.pt[1]);
-        if (px < 0 || px > W || py < 0 || py > H) continue;
-        cx2.fillStyle = m === cur ? '#fff' : 'rgba(255,255,255,0.7)';
-        cx2.fillText(m.p.n, px, py);
-      }
+    if (cur) {
+      cx2.beginPath(); trace(cur);
+      cx2.fillStyle = townLit(cur.p); cx2.fill();
+      cx2.lineWidth = 9; cx2.strokeStyle = 'rgba(255,255,255,0.14)'; cx2.stroke();
+      cx2.lineWidth = 3; cx2.strokeStyle = '#fff'; cx2.stroke();
     }
-    // caption
+    // names of the towns on screen: only where the town is big enough to hold its own name
+    cx2.textAlign = 'center'; cx2.textBaseline = 'middle'; cx2.lineJoin = 'round';
+    for (i = 0; i < towns.length; i++) {
+      m = towns[i]; var px = sx(m.pt[0]), py = sy(m.pt[1]);
+      if (px < 0 || px > W || py < 0 || py > H) continue;
+      var tw = (m.b[2] - m.b[0]) * cam.z, isCur = m === cur;
+      var fs = Math.max(11, Math.min(isCur ? 26 : 18, tw / (m.p.n.length * 0.62)));
+      if (!isCur && (tw < m.p.n.length * 6.2 || fs < 11)) continue;
+      cx2.font = (isCur ? 'bold ' : '') + fs + 'px sans-serif';
+      cx2.lineWidth = 4; cx2.strokeStyle = 'rgba(6,10,18,0.75)'; cx2.strokeText(m.p.n, px, py);
+      cx2.fillStyle = isCur ? '#fff' : 'rgba(235,241,252,0.85)'; cx2.fillText(m.p.n, px, py);
+    }
+    cx2.drawImage(vig, 0, 0);
+    // caption: a county-coloured bar, the town, then what it is
     cx2.textAlign = 'left'; cx2.textBaseline = 'alphabetic';
-    var g = cx2.createLinearGradient(0, H - 120, 0, H); g.addColorStop(0, 'rgba(11,18,32,0)'); g.addColorStop(1, 'rgba(11,18,32,0.9)');
-    cx2.fillStyle = g; cx2.fillRect(0, H - 120, W, 120);
-    cx2.fillStyle = '#fff'; cx2.font = 'bold ' + Math.round(H / 12) + 'px sans-serif'; cx2.fillText(label, 24, H - 44);
-    cx2.fillStyle = '#9fb0c8'; cx2.font = Math.round(H / 26) + 'px sans-serif'; cx2.fillText(sub, 26, H - 16);
+    var nf = Math.round(H / 12);
+    cx2.fillStyle = cur ? townLit(cur.p) : '#fff'; cx2.fillRect(24, H - 62 - nf, 6, nf + 50);
+    cx2.fillStyle = '#fff'; cx2.font = 'bold ' + nf + 'px sans-serif'; cx2.fillText(label, 44, H - 58);
+    cx2.fillStyle = '#a9b8d0'; cx2.font = Math.round(H / 28) + 'px sans-serif'; cx2.fillText(sub, 46, H - 20);
   }
 
   function start() {
