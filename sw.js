@@ -2,7 +2,7 @@
 // cached, so "which town am I in" keeps working with no signal. Online, the
 // app's own files come from the network first (the latest version every time). Background map
 // tiles are only cached opportunistically.
-const VERSION = 'njtf-v335';
+const VERSION = 'njtf-v336';
 const SHELL = [
   './',
   'index.html',
@@ -53,6 +53,7 @@ const SHELL = [
   'js/orbit.js',
   'js/wall.js',
   'js/diag.js',
+  'tablet.html',
   'js/city3d.js', 'js/mini.js',
   'js/gridclassic.js',
   'js/briefing.js',

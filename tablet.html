@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>NJ Townfinder · wall</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1220;overflow:hidden;font-family:sans-serif}
+canvas{display:block;width:100%;height:100%}
+#msg{position:fixed;left:0;right:0;top:40%;text-align:center;color:#9fb0c8;font-size:20px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg">Loading New Jersey…</div>
+<script src="lib/topojson-client.min.js"></script>
+<script>
+// Plain-canvas wall display for old tablets (no WebGL, no modern JavaScript): the 564 towns drawn flat, with the camera
+// gliding from one town to the next. Tap to skip to the next town. Written in old-style JavaScript on purpose.
+(function () {
+  var cv = document.getElementById('c'), cx2 = cv.getContext('2d'), msg = document.getElementById('msg');
+  var W = 0, H = 0;
+  function size() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+  size(); window.addEventListener('resize', size);
+
+  var K = Math.cos(40.7 * Math.PI / 180);
+  var towns = [], counties = [], cur = null;
+  function proj(p) { return [p[0] * K, p[1]]; }
+  function prep(f, isTown) {
+    var polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    var rings = [], x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (var i = 0; i < polys.length; i++) for (var j = 0; j < polys[i].length; j++) {
+      var r = polys[i][j], out = [];
+      for (var k = 0; k < r.length; k++) {
+        var q = proj(r[k]); out.push(q[0], q[1]);
+        if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
+      }
+      rings.push(out);
+    }
+    return { rings: rings, b: [x0, y0, x1, y1], p: f.properties };
+  }
+  function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'data/nj.topo.json');
+  xhr.onload = function () {
+    var t = JSON.parse(xhr.responseText);
+    var ms = topojson.feature(t, t.objects.munis).features, ls = topojson.feature(t, t.objects.labels).features;
+    var cs = topojson.feature(t, t.objects.counties).features;
+    for (var i = 0; i < ms.length; i++) {
+      var m = prep(ms[i], true);
+      m.pt = proj(ls[i].geometry.coordinates);
+      m.fill = 'hsl(' + hue(m.p.c) + ',32%,24%)';
+      towns.push(m);
+    }
+    for (var j = 0; j < cs.length; j++) counties.push(prep(cs[j], false));
+    msg.style.display = 'none';
+    start();
+  };
+  xhr.onerror = function () { msg.textContent = "Couldn't load the map data."; };
+  xhr.send();
+
+  // ---- camera: x, y (projected degrees at screen centre) and z (pixels per projected degree) -------------------
+  var cam = { x: -74.5 * K, y: 40.1, z: 1 }, from, to, t0, dur, hold, label = '', sub = '';
+  var STATE_BOX = [-75.56 * K, 38.93, -73.89 * K, 41.36];
+  function fitZ() { return Math.min(W / (STATE_BOX[2] - STATE_BOX[0]), H / (STATE_BOX[3] - STATE_BOX[1])) * 0.92; }
+  function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : (1 - Math.cos(Math.PI * t)) / 2; }
+  function townZ(m) {
+    var w = m.b[2] - m.b[0], h = m.b[3] - m.b[1];
+    return Math.min(W / (w * 2.6), H / (h * 2.6), fitZ() * 14);
+  }
+  function pickNext() {
+    var m; do { m = towns[Math.floor(Math.random() * towns.length)]; } while (m === cur);
+    from = { x: cam.x, y: cam.y, z: cam.z };
+    cur = m; label = m.p.n; sub = m.p.t + ' · ' + m.p.c + ' County';
+    var z = townZ(m);
+    to = { x: m.pt[0], y: m.pt[1], z: z * 1.15 };
+    t0 = new Date().getTime(); dur = 9000; hold = 14000;
+  }
+  function step(now) {
+    var e = now - t0, k = ease(e / dur);
+    // glide, dipping out to a wider view in the middle so the move reads as a flight
+    var lz = Math.log(from.z) + (Math.log(to.z) - Math.log(from.z)) * k - Math.sin(Math.PI * Math.min(1, e / dur)) * 1.1;
+    cam.z = Math.exp(lz);
+    cam.x = from.x + (to.x - from.x) * k; cam.y = from.y + (to.y - from.y) * k;
+    if (e > dur) { var s = Math.min(1, (e - dur) / hold); cam.z = to.z * (1 + 0.12 * s); }
+    if (e > dur + hold) pickNext();
+  }
+
+  // ---- drawing ------------------------------------------------------------------------------------------------
+  function sx(x) { return (x - cam.x) * cam.z + W / 2; }
+  function sy(y) { return H / 2 - (y - cam.y) * cam.z; }
+  function visible(b) {
+    return sx(b[2]) > 0 && sx(b[0]) < W && sy(b[1]) > 0 && sy(b[3]) < H;
+  }
+  function trace(o) {
+    var rs = o.rings;
+    for (var j = 0; j < rs.length; j++) {
+      var r = rs[j], px = 0, py = 0;
+      for (var k = 0; k < r.length; k += 2) {
+        var x = sx(r[k]), y = sy(r[k + 1]);
+        if (k === 0) cx2.moveTo(x, y);
+        else if (Math.abs(x - px) + Math.abs(y - py) > 0.8) cx2.lineTo(x, y); else continue;
+        px = x; py = y;
+      }
+      cx2.closePath();
+    }
+  }
+  function draw() {
+    cx2.fillStyle = '#0b1220'; cx2.fillRect(0, 0, W, H);
+    var i, m;
+    cx2.lineJoin = 'round';
+    cx2.lineWidth = 1; cx2.strokeStyle = 'rgba(255,255,255,0.13)';
+    for (i = 0; i < towns.length; i++) {
+      m = towns[i]; if (!visible(m.b) || m === cur) continue;
+      cx2.beginPath(); trace(m); cx2.fillStyle = m.fill; cx2.fill(); cx2.stroke();
+    }
+    if (cur) { cx2.beginPath(); trace(cur); cx2.fillStyle = 'hsl(' + hue(cur.p.c) + ',55%,42%)'; cx2.fill(); cx2.lineWidth = 3; cx2.strokeStyle = '#fff'; cx2.stroke(); }
+    cx2.lineWidth = 2; cx2.strokeStyle = 'rgba(255,255,255,0.45)';
+    for (i = 0; i < counties.length; i++) { if (!visible(counties[i].b)) continue; cx2.beginPath(); trace(counties[i]); cx2.stroke(); }
+    // names of the towns on screen, once zoomed in far enough to fit them
+    if (cam.z > fitZ() * 4) {
+      cx2.textAlign = 'center'; cx2.textBaseline = 'middle';
+      var fs = Math.max(11, Math.min(20, cam.z / fitZ() * 1.6));
+      cx2.font = fs + 'px sans-serif';
+      for (i = 0; i < towns.length; i++) {
+        m = towns[i]; var px = sx(m.pt[0]), py = sy(m.pt[1]);
+        if (px < 0 || px > W || py < 0 || py > H) continue;
+        cx2.fillStyle = m === cur ? '#fff' : 'rgba(255,255,255,0.7)';
+        cx2.fillText(m.p.n, px, py);
+      }
+    }
+    // caption
+    cx2.textAlign = 'left'; cx2.textBaseline = 'alphabetic';
+    var g = cx2.createLinearGradient(0, H - 120, 0, H); g.addColorStop(0, 'rgba(11,18,32,0)'); g.addColorStop(1, 'rgba(11,18,32,0.9)');
+    cx2.fillStyle = g; cx2.fillRect(0, H - 120, W, 120);
+    cx2.fillStyle = '#fff'; cx2.font = 'bold ' + Math.round(H / 12) + 'px sans-serif'; cx2.fillText(label, 24, H - 44);
+    cx2.fillStyle = '#9fb0c8'; cx2.font = Math.round(H / 26) + 'px sans-serif'; cx2.fillText(sub, 26, H - 16);
+  }
+
+  function start() {
+    cam.z = fitZ(); pickNext();
+    setInterval(function () { step(new Date().getTime()); draw(); }, 66);
+    cv.addEventListener('click', function () { pickNext(); });
+    setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+  }
+})();
+</script>
+</body>
+</html>

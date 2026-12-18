@@ -4,6 +4,9 @@
   window.addEventListener('error', function (e) { errs.push((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
   window.addEventListener('unhandledrejection', function (e) { errs.push('promise: ' + (e.reason && e.reason.message || e.reason)); });
   function gl(v) { try { return !!document.createElement('canvas').getContext(v); } catch (x) { return false; } }
+  // A browser too old for the full app (no module scripts or no WebGL2) goes to the flat-map wall page instead.
+  var tooOld = !('noModule' in HTMLScriptElement.prototype) || !gl('webgl2');
+  if (tooOld && location.pathname.indexOf('tablet.html') < 0) { setTimeout(function () { if (!document.body.classList.contains('ready')) location.replace('tablet.html'); }, 2500); return; }
   setTimeout(function () {
     if (document.body.classList.contains('ready')) return;
     var m = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent);
