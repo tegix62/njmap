@@ -788,7 +788,10 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
 - **What was wrong before**: the Stock Exchange was two slivers, Radio City was the hollow shell of the office tower in front of it with no auditorium, the Plaza had holes, the UN was only the Secretariat.
 - **New Jersey now draws meshes** (`data/nj-landmark-meshes.json`): `js/meshes.js` stands them on the terrain, on the highest ground under them, with foundations below; the landmark's
   flagged block is dropped (`dropMeshed` in `js/city3d.js`). Without WebGL2 the stacked parts are drawn as before. In both regions a modelled landmark is framed by its real width.
-- **Order**: `tools/extract_meshes.py` and `tools/lidar_mesh.py` write the same `data/landmark-meshes.json`: run `model_landmarks.py` after them.
+- **Towers too**: the Hearst Tower (its diagrid built node by node, the corners cut in and out) and the Seagram Building are modelled the same way, into `data/tower-meshes.json`.
+- **Glass** (`glass()` in `js/meshes.js`): kinds 6 to 8 of `PATTERN` mirror a sky, a town and a street with the camera. **Best side**: `m.best(...)` says from where the game first shows a model. Modelled towers in the way fade out.
+- **Roofs**: the Javits's is read from LiDAR reflectivity and Sentinel-2 passes. Its walls away from Eleventh Avenue are assumed to be the same glass. Check a model against its photo with EYE / AIM / FOV in `model-sheet.cjs`.
+- **Order**: `tools/extract_osm_meshes.py`, `tools/extract_meshes.py` and `tools/lidar_mesh.py` write the same `data/landmark-meshes.json`: run `model_landmarks.py` after them.
 - **Look at them**: `node tools/checks/model-sheet.cjs nyc|nj|"Name,Name"` (contact sheets), `node tools/checks/ui-models.cjs` (in the game).
 - **Next in line**: Carnegie Hall, MoMA, Natural History Museum, Frick, Port Authority, Waldorf Astoria; in New Jersey the Goldman Sachs tower, 99 Hudson, National Newark Building,
   Liberty Science Center, Great Auditorium, NJPAC, Hudson County Courthouse, Lambert Castle, Hinchliffe and Yogi Berra stadiums, American Dream, then the malls and campuses.

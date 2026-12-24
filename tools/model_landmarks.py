@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Landmarks modelled by hand: Manhattan ones into data/landmark-meshes.json, New Jersey ones into data/nj-landmark-meshes.json.
+"""Landmarks modelled by hand: Manhattan ones into data/landmark-meshes.json, New Jersey ones into data/nj-landmark-meshes.json,
+quiz towers into data/tower-meshes.json.
 
   python3 tools/model_landmarks.py [name ...]      (all of them without names)
 
@@ -13,7 +14,8 @@ from shapely.ops import unary_union
 from modelkit import Model, rect, disc, chamfer, squircle, ccw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NYC, NJ = {}, {}
+NYC, NJ, TOW = {}, {}, {}
+def tower(n, lon, lat, ang=0.0): return lambda f: TOW.__setitem__(n, (f, lon, lat, ang, (0, 0))) or f
 def nyc(n, lon, lat, ang=0.0, at=(0, 0)): return lambda f: NYC.__setitem__(n, (f, lon, lat, ang, at)) or f
 def nj(n, lon, lat, ang=0.0): return lambda f: NJ.__setitem__(n, (f, lon, lat, ang, (0, 0))) or f
 
@@ -21,6 +23,77 @@ DARK, GLASS, PANE = (58, 64, 72), (112, 150, 156), (88, 100, 112)
 LIME, LIME2 = (232, 224, 206), (212, 203, 184)
 COPPER, SLATE, GOLD, WHITE = (128, 178, 158), (112, 118, 126), (240, 190, 70), (246, 245, 240)
 GRASS = (104, 160, 84)
+
+
+# ------------------------------------------------------------------ Manhattan's towers
+@tower('Hearst Tower', -73.983532, 40.766533, -29)                                                           # u runs to Eighth Avenue (u = 24), v north to 57th Street
+def hearst(m):
+    # The diagrid is the building: a 40 ft module, nodes every four floors, four bays by three. On every other level the corners are cut back
+    # half a bay, so between them the corner leans in, comes to a point, and leans out again. One ring of 14 nodes a level.
+    gl, st, stone, sh, win = (54, 88, 100), (216, 220, 222), (222, 208, 178), (202, 186, 154), (92, 100, 108)
+    u0, v0, M, dz, top = -35.6, -19.2, 12.2, 16.3, 181.7
+    U, V = u0 + 4 * M, v0 + 3 * M; h = M / 2
+    sharp = [(u0 + k * M, v0) for k in range(4)] + [(U, v0 + k * M) for k in range(3)] + [(U - k * M, V) for k in range(4)] + [(u0, V - k * M) for k in range(3)]
+    cut = [(u0 + h + k * M, v0) for k in range(4)] + [(U, v0 + h + k * M) for k in range(3)] + [(U - h - k * M, V) for k in range(4)] + [(u0, V - h - k * M) for k in range(3)]
+    for k in range(9):                                                                                       # k = 0 is the top level, cut
+        z1, z0 = top - k * dz, top - (k + 1) * dz; hi, lo = (cut, sharp) if k % 2 == 0 else (sharp, cut)
+        for i in range(14):
+            j = (i + 1) % 14
+            if k % 2 == 0:                                                                                   # cut[i] stands between sharp[i] and sharp[i + 1]
+                m.framed([(*lo[i], z0), (*lo[j], z0), (*hi[i], z1)], 0.75, gl, st); m.framed([(*hi[i], z1), (*lo[j], z0), (*hi[j], z1)], 0.75, gl, st)
+            else:
+                m.framed([(*lo[i], z0), (*hi[j], z1), (*hi[i], z1)], 0.75, gl, st); m.framed([(*lo[i], z0), (*lo[j], z0), (*hi[j], z1)], 0.75, gl, st)
+    zb = top - 9 * dz                                                                                        # the tenth floor: under it the tower stands on its big columns over the glazed lobby
+    r = ccw(cut); m.cap(r, 175, (150, 156, 160)); m.loft(r, 175, r, top, (176, 182, 186))
+    for a in ((-33, -12.5, -8, 6), (-8, -1, -5, 13)): m.box(*a, 175, 182, (186, 190, 192), (164, 168, 170))
+    m.cap(ccw(sharp), zb, (150, 156, 160)); m.box(u0 + 1.6, U - 1.6, v0 + 1.6, V - 1.6, 22, zb, gl)
+    for p in sharp: m.box(p[0] - 0.8, p[0] + 0.8, p[1] - 0.8, p[1] + 0.8, 22, zb, st)
+    # the base of 1928: six floors of cast stone round the whole lot, cut corners, fluted pylons over the entrance and at the corners
+    b = ccw([(-37, -31.6), (18.5, -31.6), (24, -26), (24, 24.4), (18.5, 30), (-37, 30)])
+    m.foot.append(b); m.loft(b, 0, b, 20.6, stone); m.parapet(b, 20.6, 1.8, 1.2, stone, (178, 176, 168))
+    m.cornice(b, 5.6, 0.7, 0.5, sh); m.cornice(b, 17.2, 0.8, 0.7, sh)
+    g = [(-36, -28), (20, -28), (20, 26.5), (-36, 26.5)]; i2 = ccw([(u0 + 1, v0 + 1), (U - 1, v0 + 1), (U - 1, V - 1), (u0 + 1, V - 1)]); m.loft(ccw(g), 21.2, i2, 23.4, gl)    # the skylight between the old walls and the tower
+    m.allround(b, (6.8, 10.3, 13.8), 1.7, 2.4, 3.0, win, margin=3); m.allround(b, (0.6,), 3.4, 4.2, 5.2, win, margin=3); m.allround(b, (18.4,), 1.5, 1.5, 3.0, win, margin=3)
+    def pylon(p, q, s):
+        d, f = m._on(p, q)
+        for ds in (-1.3, 1.3):
+            c = f(s + ds, 0, 0.9)[:2]; m.rev(*c, [(0.95, 5.6, stone), (0.85, 22, stone), (1.15, 22, stone), (1.15, 23, stone), (0.7, 23, stone), (0.9, 25.6, stone), (0.2, 27, stone)], 8)
+    for p, q in zip(b, b[1:] + b[:1]):
+        d = math.dist(p, q)
+        if d < 9: pylon(p, q, d / 2); m.arch(p, q, d / 2, 2.6, 0.4, 5.2, win, 0.45)
+        elif d > 45 and p[0] + q[0] > -40: [pylon(p, q, d * f) for f in ((0.4, 0.6) if abs(p[0] - q[0]) < 1 else (0.5,))]
+    m.arch((24, -26), (24, 24.4), 25.2, 6.4, 0.4, 13.6, win, 0.5)                                             # the tall entrance arch on Eighth Avenue
+    m.best((1, -0.55), (-6, 0), 0, 60)
+
+
+@tower('Seagram Building', -73.971975, 40.758387, -29)                                                       # Park Avenue is at u = -60, v runs north to 53rd Street
+def seagram(m):
+    bz, gl, pink, marble, water = (62, 50, 41), (84, 62, 44), (206, 192, 180), (92, 112, 98), (112, 150, 160)
+    B, P = 8.46, 0.9; u0, u1, v0, v1 = -33.0, -33.0 + 3 * 8.46, -21.8, -21.8 + 5 * 8.46; Z = 157.3 + P
+    m.box(-60, 28.5, -31, 30, 0, P, pink); [m.box(-60 - k * 0.8, -59.9, -15, 14, 0, P * (3 - k) / 4, pink) for k in (1, 2)]     # the pink granite plaza, a few steps up from the avenue
+    for s in (-1, 1):                                                                                        # a pool either side, and the long green marble benches
+        a, b = sorted((s * 27.6 - 0.5, s * 11.5 - 0.5)); m.box(-56, -41, a, b, P, P + 0.35, pink); m.cap(rect(-55.4, -41.6, a + 0.6, b - 0.6), P + 0.65, water)
+        [m.box(-50 + k * 2.4 - 0.15, -50 + k * 2.4 + 0.15, (a + b) / 2 - 0.15, (a + b) / 2 + 0.15, P + 0.65, P + 3, (226, 236, 240)) for k in range(3)]
+        m.box(-58, -14, s * 30 - 1.3, s * 30 + 0.3, P, P + 1.3, marble)
+    lob = P + 7.4                                                                                            # the tower stands on its columns: the lobby glass is a bay back
+    for a in range(4):
+        for b in range(6):
+            if a in (0, 3) or b in (0, 5) or a == 1: m.box(u0 + a * B - 0.6 + (0.7 if a == 0 else -0.7 if a == 3 else 0), u0 + a * B + 0.6 + (0.7 if a == 0 else -0.7 if a == 3 else 0), v0 + b * B - 0.6 + (0.7 if b == 0 else -0.7 if b == 5 else 0), v0 + b * B + 0.6 + (0.7 if b == 0 else -0.7 if b == 5 else 0), P, lob, bz)
+    m.box(u0 + B + 0.8, u1 - 0.6, v0 + 2.4, v1 - 2.4, P, lob, (150, 132, 100))                                 # (travertine lift halls glow through the clear glass)
+    body = rect(u0, u1, v0, v1); spine = [(u1 - 0.5, v0 + B), (3.0, v0 + B), (3.0, v1 - B), (u1 - 0.5, v1 - B)]
+    for ring, roof in ((body, Z), (spine, Z)):
+        r = ccw(ring); m.cap(r, lob, bz); m.loft(r, lob, r, Z - 11.4, gl)
+        m.loft(r, Z - 11.4, r, Z, (52, 44, 38)); m.parapet(r, Z - 1.2, 1.2, 0.6, (52, 44, 38), (120, 112, 104))      # the louvred plant floors, a dark band under the roof line
+        for p, q in zip(r, r[1:] + r[:1]):
+            d, f = m._on(p, q); n = round(d / 1.41)
+            for k in range(n + 1):                                                                           # the bronze I-beams, one to every window, up the whole height
+                s = d * k / n; a, b, c, e = f(s - 0.09, 0, 0)[:2], f(s - 0.09, 0, 0.34)[:2], f(s + 0.09, 0, 0.34)[:2], f(s + 0.09, 0, 0)[:2]
+                for g, h in ((a, b), (b, c), (c, e)): m.face([(*g, lob - 0.6), (*h, lob - 0.6), (*h, Z), (*g, Z)], bz)
+            m.cornice(ring, lob - 0.7, 0.7, 0.36, bz) if p == r[0] else None
+    m.box(-28, -8, -14, 12, Z - 1.2, Z + 0.4, (112, 104, 96)); m.box(3, 28.4, v0 + B, v1 - B, 0, 41.2 + P, gl, (128, 120, 110))      # the ten floors behind, and their two low wings
+    for a, b in ((-31, v0 + B), (v1 - B, 30)): m.box(3, 28.4, a, b, 0, 19.3 + P, gl, (140, 132, 122))
+    m.box(-40, u0 + B, -4.4, 3.4, P + 4.2, P + 4.6, bz)                                                      # the canopy
+    m.best((-1, 0.5), (-14, 0), 0, 60)
 
 
 # ------------------------------------------------------------------ Manhattan
@@ -546,7 +619,8 @@ def newarkpenn(m):
 
 def main(names):
     lm = {l['n']: l for l in json.load(open(os.path.join(ROOT, 'data/nj-landmarks.json')))}
-    for reg, fn in ((NYC, 'data/landmark-meshes.json'), (NJ, 'data/nj-landmark-meshes.json')):
+    for reg, fn in ((NYC, 'data/landmark-meshes.json'), (NJ, 'data/nj-landmark-meshes.json'), (TOW, 'data/tower-meshes.json')):
+        if names and not set(names) & set(reg): continue
         p = os.path.join(ROOT, fn); old = json.load(open(p)) if os.path.exists(p) else {'v': 2, 't': []}
         by = {t['n']: t for t in old['t']}
         for n, (f, lon, lat, ang, at) in reg.items():

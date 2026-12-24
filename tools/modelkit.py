@@ -217,6 +217,16 @@ class Model:
         k = 0.8
         self.face([f(d * (1 - k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d * (1 + k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d / 2, z0 + (z1 - z0) * (0.1 + k), depth + OFF)], field)
 
+    def framed(self, tri, w, glass, steel, edges=(0, 1, 2), off=0.35):
+        """A triangle of glass with a steel strip along its edges (each neighbour draws its own half), the steel standing off it. Points run
+        anticlockwise seen from outside."""
+        P = [np.array(p, float) for p in tri]; n = np.cross(P[1] - P[0], P[2] - P[0]); n /= np.linalg.norm(n)
+        self.face(tri, glass)
+        L = [np.linalg.norm(P[(k + 1) % 3] - P[k]) for k in range(3)]; area = np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) / 2
+        c = (P[0] * L[1] + P[1] * L[2] + P[2] * L[0]) / sum(L); t = min(0.9, w / (2 * area / sum(L)))        # (towards the middle of the inscribed circle)
+        Q = [p + (c - p) * t for p in P]; o = n * off
+        for k in edges: self.face([tuple(q + o) for q in (P[k], P[(k + 1) % 3], Q[(k + 1) % 3], Q[k])], steel)
+
     # -- out
     def best(self, side, about=(0, 0), wide=0, pitch=0):
         """How the game first shows it: seen from the direction side (u, v), centred about (u, v), framed wide metres across (0: all of it),

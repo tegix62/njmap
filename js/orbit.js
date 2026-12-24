@@ -679,6 +679,12 @@ export function initOrbit(ctx) {
         map.setFeatureState({ source: 'orb-city', id: o.id }, { low: inFront });
       }
     }
+    // the modelled towers in the way fade almost out (they are see-through already, but one right in front still hid everything)
+    if (meshes.ok && q && q.t && q.t.p) for (const m of meshes.towers) {
+      if (m.n === q.t.n) continue;
+      const dx = (m.lon - q.t.p[0]) * 84200, dy = (m.lat - q.t.p[1]) * 111000, along = dx * -fx + dy * -fy;
+      m.alpha = along > 12 && along < 900 && Math.abs(dx * fy - dy * fx) < half + 30 ? 0.1 : 0.5;
+    }
   }
 
   /** The street names, other landmarks and neighbourhood round a tower, for finding where it stands. */
@@ -795,7 +801,7 @@ export function initOrbit(ctx) {
     const winH = boxH;
     const free = Math.max(120, winH - pad.top - pad.bottom);
     const mpp0 = 78271.5 * Math.cos((t.p[1] * Math.PI) / 180);
-    const mesh = (meshes.ok && t.k === 'lm' && meshes.towers.find((x) => x.n === t.n && x.model)) || null; // a modelled landmark: framed by what is really drawn
+    const mesh = (meshes.ok && t.k !== 'nat' && meshes.towers.find((x) => x.n === t.n && x.model)) || null; // one modelled by hand: framed by what is really drawn
     const pitch = (mesh && mesh.look && mesh.look[4]) || PITCH, sinP = Math.sin((pitch * Math.PI) / 180);
     const hh = mesh ? Math.max(mesh.h, 40) : t.k === 'lm' ? Math.max(t.h, cfg ? 40 : 85) : t.h; // a landmark is low: frame it as if it stood a little taller
     let zoom = Math.max(14.4, Math.min(cfg || mesh ? 17.4 : 16.9, Math.log2((mpp0 * 0.86 * free) / (1.15 * sinP * hh))));
