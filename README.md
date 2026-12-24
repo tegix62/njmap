@@ -793,7 +793,7 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
 - **Roofs**: the Javits's is read from LiDAR reflectivity and Sentinel-2 passes. Its walls away from Eleventh Avenue are assumed to be the same glass. Check a model against its photo with EYE / AIM / FOV in `model-sheet.cjs`.
 - **Order**: `tools/extract_osm_meshes.py`, `tools/extract_meshes.py` and `tools/lidar_mesh.py` write the same `data/landmark-meshes.json`: run `model_landmarks.py` after them.
 - **Look at them**: `node tools/checks/model-sheet.cjs nyc|nj|"Name,Name"` (contact sheets), `node tools/checks/ui-models.cjs` (in the game).
-- **Next in line**: Frick, Port Authority; in New Jersey the Goldman Sachs tower, 99 Hudson, National Newark Building,
+- **Next in line**: Frick; in New Jersey the Goldman Sachs tower, 99 Hudson, National Newark Building,
   Liberty Science Center, Great Auditorium, NJPAC, Hudson County Courthouse, Lambert Castle, Hinchliffe and Yogi Berra stadiums, American Dream, then the malls and campuses.
 
 - **Clean-up**: `tools/clean_meshes.py` takes neighbours' walls out of the surveyed meshes (33 had some, 25 of them nameless background towers; Central Park Tower had fins 23 m off it). Run it after either extract script. `tools/checks/mesh_strays.py` lists loose pieces and missing roofs; a neighbour's wall that touches the building only shows on the contact sheets (`model-sheet.cjs nyc` and `anon`).
@@ -803,8 +803,9 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
 - **Second batch by hand**: Carnegie Hall, MoMA, Macy's, Waldorf Astoria. The Waldorf's listed point was a block too far south, so the quiz showed 299 Park Avenue under its name: the point, the mesh and the flag in `data/buildings-midtown.json` are all moved.
 - **Guesses in these**: the window grids of the Waldorf's shafts and the exact shape of its copper lanterns (the photo is of the Park Avenue door); Carnegie Hall's 56th Street and rear walls; MoMA's 53rd Street front, its western galleries and where the garden's trees and pools stand; Macy's 35th Street side and its Seventh Avenue additions.
 - **New in the quiz** (54 in all): 40 Wall Street, 56 Leonard and the Vessel, none with a photo in the app yet. 40 Wall's setbacks and pyramid are read off the 2017 LiDAR; its window bays and base arches are guesses, and so is the green of its copper. 56 Leonard's height and outline are the LiDAR's, but which penthouse overhangs which, and the balconies, are guesses (a scan from above cannot see under an overhang). The Vessel is worked out from its published counts (80 landings on 16 levels, 154 flights) and its mapped footprint; which way it is turned, its lift and its glass rails are not modelled.
+- **Third batch** (58 in the quiz): Riverside Church, Grant's Tomb, Port Authority, Bloomingdale's. Masses are the 2017 LiDAR's, fronts are set out from the photos. Guesses: the church's tower window tiers, its west door and rose, the parish house and Claremont Avenue wing windows; the Tomb's side and back walls; the terminal's 40th and 41st Street sides, whether the trusses run the whole of Eighth Avenue, and its ramps past Ninth Avenue; every wall of Bloomingdale's but Lexington Avenue.
 - **Waiting for photos**: 30 Hudson Yards (under cranes at 208 m in the 2017 LiDAR) and 270 Park Avenue (newer than both flights; `data/landmark-meshes.json` still has the old Union Carbide tower there as a background block).
-- **Still plain blocks**: Port Authority, Bloomingdale's, Frick, Morgan Library, Cooper Union, Koch Theater, Geffen Hall, Gracie Mansion.
+- **Still plain blocks**: Frick (its photo is of the indoor court), Morgan Library, Cooper Union, Koch Theater, Geffen Hall, Gracie Mansion.
 - In the game a landmark's neighbourhood fence is 3 m high (55 m hid the low ones), and see-through neighbours no longer show their insides.
 
 ## Miniature landmarks (2026-11-28)
