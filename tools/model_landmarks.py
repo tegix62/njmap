@@ -801,6 +801,62 @@ def chelsea(m):
     m.best((1, -0.95), (100, -8), 84, 62)
 
 
+@nyc('Grand Central Terminal', -73.977234, 40.752722, -29)                                                    # the city's own shape, dressed: 42nd Street is at -v, Vanderbilt Avenue at -u
+def grandcentral(m):
+    m.city()
+    st, sh, lt, win, br, dk, gr = (226, 214, 190), (188, 174, 148), (238, 228, 206), (92, 88, 80), (132, 108, 74), (58, 60, 64), (150, 148, 142)
+    F = ((-43, -44), (43, -44)); C = 43                                                                        # the front wall; C: its middle
+    # three great arches between pairs of columns, plain corners
+    for c in (-20.4, 0, 20.4):
+        s = C + c; m.arch(*F, s, 11.6, 8.6, 27, lt, 0.35, n=18); m.arch(*F, s, 9.6, 8.6, 25.8, win, 0.5, n=18)
+        for x in (-3.2, -1.6, 0, 1.6, 3.2): m.panel(*F, s + x - 0.1, s + x + 0.1, 8.6, 21 + math.sqrt(max(0, 4.7 ** 2 - x * x)), br, 0.65)
+        for k in range(7): m.panel(*F, s - 4.7, s + 4.7, 10.4 + 1.8 * k, 10.55 + 1.8 * k, br, 0.62)
+        m.panel(*F, s - 0.7, s + 0.7, 25.4, 27.6, lt, 0.9)
+    for u in (-28.8, -26.6, -14.2, -12, -8.4, -6.2, 6.2, 8.4, 12, 14.2, 26.6, 28.8): m.column(u, -44.7, 0.85, 8.6, 27.6, lt, 12)
+    for u in (-10.2, 10.2): m.panel(*F, C + u - 0.75, C + u + 0.75, 9.4, 15, win, 0.3); m.panel(*F, C + u - 0.75, C + u + 0.75, 17.6, 22.6, win, 0.3)              # the narrow bays between
+    m.box(-43.4, 43.4, -45, -43.9, 6.4, 8.6, sh); m.box(-30.4, 30.4, -46, -43.9, 6.4, 8.6, st, lt)
+    # frieze, cornice and attic run round the front block and down both sides
+    R = [(-43, -44), (43, -44), (43, -23.9), (45.6, -23.9), (45.6, 43), (-45.6, 43), (-45.6, -23.9), (-43, -23.9)]
+    for p, q in zip(R, R[1:] + R[:1]):
+        if p[1] == q[1] == 43: continue                                                                        # (the north side meets the building behind)
+        n = (q[1] - p[1], p[0] - q[0]); L = math.dist(p, q); n = (n[0] / L, n[1] / L); d = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
+        def course(z0, z1, o, col):
+            e = o if (p, q) != ((45.6, -23.9), (45.6, 43)) and (p, q) != ((-45.6, 43), (-45.6, -23.9)) else 0; a = (p[0] - d[0] * (e or 0), p[1] - d[1] * (e or 0)); b = (q[0] + d[0] * (e or 0), q[1] + d[1] * (e or 0))
+            if (p, q) in (((43, -23.9), (45.6, -23.9)), ((-45.6, -23.9), (-43, -23.9))): a, b = p, q
+            m.prism([a, b, (b[0] + n[0] * o, b[1] + n[1] * o), (a[0] + n[0] * o, a[1] + n[1] * o)], z0, z1, col)
+        course(27.8, 28.6, 0.7, lt); course(30.2, 31, 1.5, sh); course(31, 31.9, 2.6, lt); course(35.2, 36.2, 0.6, lt)
+    for u in (-35.6, 35.6):                                                                                    # the carved shields over the corners
+        m.box(u - 2.8, u + 2.8, -45.2, -43.6, 32, 37, st); G = ((-43, -45.2), (43, -45.2)); m.arch(*G, C + u, 6.4, 36, 39.4, lt, 0.1); m.box(u - 2.6, u + 2.6, -45.2, -43.4, 37, 38.4, st); m.disc_on(*G, C + u, 35, 1.9, sh, 0.25, 12); m.disc_on(*G, C + u, 35, 1.2, lt, 0.4, 10)
+    # the clock, and Mercury between Minerva and Hercules
+    G = ((-43, -44.6), (43, -44.6)); m.box(-10, 10, -45.6, -43, 31.9, 35.4, st, lt); m.disc_on(*G, C, 38.4, 3, lt, 0.5, 20); m.disc_on(*G, C, 38.4, 2.3, (92, 146, 176), 0.8, 20); m.disc_on(*G, C, 38.4, 1.5, (232, 206, 120), 1.0, 16)
+    d, f = m._on(*G); m.face([f(C - 0.12, 38.4, 1.2), f(C + 0.12, 38.4, 1.2), f(C + 0.12, 40.2, 1.2), f(C - 0.12, 40.2, 1.2)], dk); m.face([f(C, 38.25, 1.2), f(C + 1.2, 38.8, 1.2), f(C + 1.1, 39, 1.2), f(C, 38.55, 1.2)], dk)
+    blob = lambda u, v, z0, z1, r, col=st: m.rev(u, v, [(r * math.sin(math.pi * k / 6) + 0.02, z0 + (z1 - z0) * (1 - math.cos(math.pi * k / 6)) / 2, col) for k in range(7)], 9)
+    blob(0, -45, 41, 47.6, 1.5); blob(0, -45, 47.3, 49.2, 0.8, lt); m.rod((0.6, -45, 46.4), (3.2, -45.2, 50.8), 0.7, 0.7, st); m.rod((-0.6, -45, 46.2), (-2.4, -45.4, 43.6), 0.7, 0.7, st); m.rod((-0.7, -45, 43), (-0.7, -45.2, 40.6), 0.9, 0.9, st); blob(1.9, -44.6, 40.6, 44, 1.4, sh)
+    for g in (-1, 1): blob(g * 4.9, -45.2, 36.4, 43.2, 1.7); blob(g * 5, -45.3, 42.8, 44.6, 0.8, lt); m.rod((g * 4.6, -45.6, 38), (g * 8.6, -45.8, 36.4), 1.7, 1.7, st); m.rod((g * 5.6, -45.3, 41.8), (g * 7.6, -45.4, 39), 0.8, 0.8, st)
+    # the sides: tall windows between flat piers
+    for p, q in (((45.6, -23.9), (45.6, 43)), ((-45.6, 43), (-45.6, -23.9))):
+        L = 66.9; w = L / 9
+        for i in range(9): s = w * (i + 0.5); m.panel(p, q, s - 1.7, s + 1.7, 9.4, 25, win, 0.45); [m.panel(p, q, s - 1.7, s + 1.7, z, z + 0.5, st, 0.6) for z in (14.2, 19.6)]
+        for i in range(10): s = w * i; m.panel(p, q, max(0, s - 0.9), min(L, s + 0.9), 7, 27.8, lt, 0.55)
+    for p, q in (((43, -44), (43, -23.9)), ((-43, -23.9), (-43, -44))): m.panel(p, q, 8, 12, 9.4, 24, win, 0.35); m.panel(p, q, 8, 12, 16, 16.8, st, 0.5)
+    # the roadway that wraps the terminal, 6.4 m up, with shops below it, and its bridge over 42nd Street
+    U = sbox(-59, -61, 57, 60).buffer(-9).buffer(9, quad_segs=5).intersection(sbox(-99, -99, 99, 43)); o = [q for q in ccw(list(U.exterior.coords)[:-1])]
+    ring = U.difference(sbox(-45.6, -23.9, 45.6, 99)).difference(sbox(-43, -44, 43, 0)); m.prism(ccw(list(ring.exterior.coords)[:-1]), 0, 6.4, gr, (134, 134, 132))
+    for p, q in zip(o, o[1:] + o[:1]):
+        L = math.dist(p, q)
+        if p[1] > 42.9 and q[1] > 42.9: continue
+        m.panel(p, q, 0, L, 6.4, 7.6, lt, 0.15); m.panel(q, p, 0, L, 6.4, 7.6, sh, 0.35); m.panel(p, q, 0, L, 5, 5.7, lt, 0.4)
+        if L > 20:
+            k = round(L / 7.4); w = L / k
+            for i in range(k):
+                s = w * (i + 0.5)
+                if p[1] == q[1] and abs(p[0] + s) < 8: continue
+                m.panel(p, q, s - 2.8, s + 2.8, 0.3, 3.7, (236, 208, 150), 0.15); m.panel(p, q, s - 2.9, s + 2.9, 3.7, 4.5, (150, 58, 54), 0.5); [m.panel(p, q, s + x - 0.08, s + x + 0.08, 0.3, 3.7, dk, 0.25) for x in (-1.4, 0, 1.4)]
+    [m.prism([(-6.4, a), (7, a), (7, b), (-6.4, b)], z, 6.5, gr, (134, 134, 132)) for a, b, z in ((-91, -88, 0), (-88, -85, 2.6), (-85, -80, 4.2), (-80, -70, 5), (-70, -65, 4.2), (-65, -62, 2.6), (-62, -60.8, 0))]
+    for u in (-6.4, 6.6): m.box(u, u + 0.4, -91, -60.9, 6.5, 7.6, (86, 112, 102))
+    m.best((-0.5, -1), (-2, -34), 100, 66)
+
+
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
 def amnh(m):
     pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)
