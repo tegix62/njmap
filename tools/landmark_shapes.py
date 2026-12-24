@@ -9,9 +9,9 @@ a stadium's bowl; a tower's setbacks and crown; a castle's turrets. Each recipe 
 height. The shapes are drawn as stacked parts (base and top), the same form tools/build_nj_landmarks.py writes for buildings with parts,
 so curves come out as small steps. They are drawings of the kind of building, not surveys: proportions are mine, footprints are real.
 
-  python3 tools/landmark_shapes.py        (after tools/build_nj_landmarks.py; run again after any rebuild)
+  python3 tools/landmark_shapes.py        (after tools/build_nj_landmarks.py; run again after any rebuild; with names after it, only those)
 """
-import json, math, os
+import json, math, os, sys
 import numpy as np
 from shapely.geometry import Polygon, Point, LineString, box
 from shapely import affinity
@@ -46,7 +46,7 @@ RECIPES = {
     'National Newark Building': ('tower', {'top': 142, 'tiers': [(0, 0.7), (4, 0.82), (8, 0.9), (11, 0.95)], 'spire': 0.05}),
     'Journal Square': ('steps', {'top': 40, 'tiers': [(0, 0.55), (6, 1.0)]}),
     'Lambert Castle': ('castle', {'top': 22, 'body': 0.65}),
-    'Edison Laboratory (national park)': ('gable', {'top': 17, 'eave': 0.7}),
+    'Edison Laboratory (national park)': ('steps', {'top': 16, 'tiers': [(0, 0.94), (0.6, 1.0)]}),
     'NJPAC': ('steps', {'top': 30, 'tiers': [(0, 0.6), (8, 1.0)]}),
     'Liberty Science Center': ('dome', {'top': 36, 'body': 0.6, 'drum': 0.3, 'nolantern': True}),
 }
@@ -77,6 +77,7 @@ def main():
     made = 0
     fit = {}
     for l in lms:
+        if sys.argv[1:] and l['n'] not in sys.argv[1:]: continue
         lon0, lat0 = l['p']
         kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
         def to_m(pt): return ((pt[0] - lon0) * kx, (pt[1] - lat0) * ky)

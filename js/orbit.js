@@ -712,7 +712,7 @@ export function initOrbit(ctx) {
     map.getSource('orb-lm').setData({ type: 'FeatureCollection', features: lm });
     // the neighbourhood
     const m = ctx.locate ? ctx.locate(p) : null;
-    q.hood = m ? (cfg ? m.full || m.n : m.n) : null;
+    q.hood = m ? (cfg ? m.full || m.n : m.n) : q.t.town ? q.t.town.split('|')[0] : null; // (a ferry terminal on its pier is outside every town's shoreline)
     if (m && !cfg) {
       map.getSource('orb-hood').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: m.geom }, { type: 'Feature', properties: { name: m.mapLabel || m.n }, geometry: { type: 'Point', coordinates: m.pt } }] });
       map.getSource('orb-wall').setData({ type: 'FeatureCollection', features: wallFeatures(m.geom) });

@@ -58,7 +58,11 @@ PICK2 = {
 }
 # where the scan showed a landmark is not at the listed point (the lidar heightmap of the Cathedral Basilica, its cross plan and two front towers,
 # stands 150 m east of the point in LANDMARKS, which had put the 3D landmark on a neighbouring building): the point the building is looked for at
-AT = {}
+AT = {   # checked against the named buildings of Overture 2026-12-16; tools/move_nj_landmarks.py made the same moves in the data
+    'Goldman Sachs Tower': (-74.034, 40.71305), 'National Newark Building': (-74.17078, 40.73668), 'Newark Public Library': (-74.17072, 40.74458),
+    'Hudson County Courthouse': (-74.0575, 40.73163), 'Bergen Performing Arts Center': (-73.97513, 40.89543), 'Port Imperial': (-74.01067, 40.77666),
+    'Riverside Square': (-74.03058, 40.90639), 'Edison Laboratory (national park)': (-74.23375, 40.78372),
+}
 RADIUS = 480           # metres of buildings and streets kept round each landmark
 O = [-75.6, 38.8]
 S = 100000
@@ -90,8 +94,8 @@ def main():
         done = {x['n'] for x in listing}
         for i, cand in enumerate(CANDS):
             name, lo0, la0, year, line, at = cand[:6]
-        if name in AT:
-            lo0, la0 = AT[name]
+            if name in AT:
+                lo0, la0 = AT[name]
             if name in done:
                 continue
             if bi_ == 0:

@@ -32,7 +32,7 @@ S = [
     ('Trump Tower', (-73.97394, 40.76240), 202, 1983, 'a sawtooth glass tower with an atrium', '5th Ave & 56th St', 'Midtown'),
     ('Time Warner Center', (-73.98287, 40.76846), 229, 2003, 'twin glass towers on Columbus Circle', 'Columbus Circle', 'Columbus Circle'),
     ('8 Spruce Street', (-74.00570, 40.71070), 265, 2011, 'Frank Gehry\'s rippling stainless-steel tower', 'Spruce St & Nassau St', 'Financial District'),
-    ('Four World Trade Center', (-74.01150, 40.70980), 298, 2013, 'a plain glass prism at the 9/11 Memorial', 'Church St & Liberty St', 'Financial District'),
+    ('Four World Trade Center', (-74.01196, 40.71030), 298, 2013, 'a plain glass prism at the 9/11 Memorial', 'Church St & Liberty St', 'Financial District'),
     ('4 Times Square', (-73.98573, 40.75601), 247, 1999, 'the Condé Nast building, with a mast and a giant sign wall', 'Broadway & 42nd St', 'Times Square'),
     ('Metropolitan Life Tower', (-73.98720, 40.74146), 213, 1909, 'a clock tower modeled on Venice\'s campanile', 'Madison Ave & 24th St', 'Flatiron'),
     ('Flatiron Building', (-73.98964, 40.74108), 87, 1902, 'a wedge on a triangular block, only 22 floors', '5th Ave & Broadway at 23rd St', 'Flatiron'),

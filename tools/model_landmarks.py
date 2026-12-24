@@ -738,6 +738,21 @@ def morgan(m):
     m.best((-0.85, -1.2), (24, -20), 42, 40)
 
 
+@tower('Four World Trade Center', -74.01196, 40.7103, -29)                                                    # a parallelogram to the 218 m terrace, a trapezoid above it; the memorial is at -u, Church Street at +u
+def wtc4(m):
+    gl, gl2, ln, rf, pod = (176, 200, 214), (150, 178, 196), (204, 218, 226), (166, 172, 176), (128, 146, 158)
+    low = [(-48, 26), (-36.6, -26), (-31.8, -26), (-30.2, -31.7), (26.6, -31.7), (16, 20.4), (10.6, 20.4), (10.6, 26)]; up = [(-17, 26), (-35.4, -26), (-31.8, -26), (-30.2, -31.7), (26.6, -31.7), (16, 20.4), (10.6, 20.4), (10.6, 26)]
+    m.prism([(-36, 32), (-36, 20), (10, -31.5), (38, -31.5), (38, 32)], 0, 23, pod, rf); m.prism([(-46, 35.5), (-46, 24), (-36, 24), (-36, 32), (43, 32), (43, 35.5)], 0, 6, pod, rf)
+    for r, z0, z1 in ((low, 0, 218), (up, 218, 298)):
+        m.prism(r, z0, z1, gl, rf); r = ccw(r)
+        for p, q in zip(r, r[1:] + r[:1]):
+            L = math.dist(p, q)
+            for k in range(math.ceil((max(z0, 14) + 1) / 8.2), int((z1 - 1) / 8.2) + 1): m.panel(p, q, 0, L, 8.2 * k, 8.2 * k + 0.55, ln, 0.1)
+            if L < 8: m.panel(p, q, 0, L, max(z0, 14), z1 - 0.5, gl2, 0.15)                                    # the notched corners, darker
+    m.panel((-48, 26), (-36.6, -26), 1.5, 51, 0.5, 13.5, (74, 84, 94), 0.12)                                   # the lobby's glass wall, facing the memorial
+    m.best((-1, -0.35), (0, 0), 290, 64)
+
+
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
 def amnh(m):
     pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)
@@ -1171,6 +1186,94 @@ def prudential(m):
         for sg in (-1, 1): m.face([(*P(sg * half(y0), y0), 35), (*P(sg * half(y1), y1), 35), (*P(sg * half(y1), y1), Z(y1)), (*P(sg * half(y0), y0), Z(y0))], bk)
     for y in (-H, H): m.face([(*P(-half(y), y), 35), (*P(half(y), y), 35), (*P(half(y), y), Z(y)), (*P(-half(y), y), Z(y))], bk)
     for u, v in ((-50, 45), (-52, -5), (82, 20), (82, -30), (45, 64), (25, -66)): m.box(u - 4, u + 4, v - 5, v + 5, 35, 38.5, (164, 166, 168))
+
+
+# ---- put on their right buildings in the audit of 2026-12-24 (see README); none of these has a photo in the app
+@nj('Goldman Sachs Tower', -74.034, 40.71305, 0)                                                              # the river is at +u and -v; the crown curves in, in steps
+def goldman(m):
+    gl, gl2, st, crown, rf = (120, 154, 182), (98, 130, 160), (206, 214, 220), (196, 216, 226), (150, 156, 162)
+    T = Polygon([(-12, 26), (10, 25.5), (33, 22), (49.5, 17), (48.5, -10), (43.5, -33), (17, -34.8), (-8, -31), (-17.5, -27), (-17, -4)]).buffer(-7).buffer(7, quad_segs=3)
+    R = lambda d: ccw([tuple(p) for p in T.buffer(-d).simplify(0.15).exterior.coords[:-1]])
+    m.prism([(-42, 35), (-51, -23.5), (-14, -29), (-9, 27.5)], 0, 37.5, gl2, rf); m.prism([(-39, 31), (-46, -17), (-20, -21), (-14, 26)], 37.5, 43.5, st, rf)      # the west wing
+    m.prism([(-41, 48), (-42.5, 35), (-9, 27.5), (33, 22), (58, 17), (60, 32)], 0, 6.5, st, rf); m.box(-9, 30, -43.5, -30, 0, 11.5, st, rf)
+    z = 0
+    for d, top in ((0, 160), (1.6, 186), (3.6, 210), (6.2, 226)):
+        r = R(d); m.prism(r, z, top, gl, rf)
+        for k in range(math.ceil((z + 2) / 8.6), int((top - 1) / 8.6) + 1): m.cornice(r, 8.6 * k, 0.7, 0.12, st)
+        m.cornice(r, top - 1.4, 1.4, 0.35, st); z = top
+    for d, a, b in ((0, 6.5, 158), (3.6, 187, 208)):                                                          # upright metal ribs
+        r = R(d)
+        for p, q in zip(r, r[1:] + r[:1]):
+            L = math.dist(p, q); n = round(L / 6)
+            for i in range(n): s = L * (i + 0.5) / n; m.panel(p, q, s - 0.3, s + 0.3, a, b, st, 0.2)
+    r, inn = R(9.2), R(11.5); m.loft(r, 226, r, 238, crown); m.loft(inn, 227, inn, 238, crown); m.cap(inn, 227, rf)       # the louvred glass crown, open in the middle
+    g = Polygon(r).difference(Polygon(inn)); cx, cy = T.centroid.coords[0]
+    for q in (sbox(-99, -99, cx, cy), sbox(cx, -99, 99, cy), sbox(-99, cy, cx, 99), sbox(cx, cy, 99, 99)): m.cap(ccw(list(g.intersection(q).exterior.coords)[:-1]), 238, st)
+    m.best((0.75, -1), (10, 0), 330, 66)
+
+
+@nj('National Newark Building', -74.17078, 40.73668, -27)                                                     # Broad Street is at -u
+def natnewark(m):
+    st, sh, lt, rf, win = (222, 212, 192), (190, 180, 160), (234, 226, 208), (150, 146, 138), (92, 98, 106)
+    U0, U1, V0, V1 = -32, 24.5, -29.5, 26
+    m.box(U0, U1, V0, V1, 0, 17, st, rf)                                                                       # five storeys fill the block; above, an H with a light court on each side
+    for a in ((U0, -11, V0, V1), (2.5, U1, V0, V1), (-11, 2.5, -17, 9.3)):
+        b = m.box(*a, 17, 53, st, rf)
+        for p, q in zip(b, b[1:] + b[:1]):
+            if math.dist(p, q) > 8: m.windows(p, q, [18.6 + 3.9 * k for k in range(8)], 1.3, 2.3, 2.9, win)
+    m.cornice(rect(U0, -11, V0, V1), 51.4, 1.6, 0.6, lt); m.cornice(rect(2.5, U1, V0, V1), 51.4, 1.6, 0.6, lt)
+    b = m.box(-26, 20, -18.5, 10.5, 53, 80, st, rf); m.allround(b, [54.6 + 3.9 * k for k in range(6)], 1.3, 2.3, 2.9, win); m.cornice(b, 78.4, 1.6, 0.6, lt)
+    b = m.box(-21.5, 13.5, -11.6, 6.6, 80, 106, st, rf); m.allround(b, [81.4 + 3.9 * k for k in range(6)], 1.3, 2.3, 2.8, win); m.cornice(b, 105, 1.4, 0.7, lt)
+    m.box(-19.2, 11.2, -9.3, 4.3, 106, 118.5, sh)                                                              # the temple on top: a colonnade, a cornice and a stepped roof
+    for i in range(12): [m.column(-20.4 + 32.8 * i / 11, v, 0.7, 106, 118.5, lt, 6) for v in (-10.5, 5.5)]
+    for i in range(1, 6): [m.column(u, -10.5 + 16 * i / 6, 0.7, 106, 118.5, lt, 6) for u in (-20.4, 12.4)]
+    m.box(-22, 14, -12.1, 7.1, 118.5, 122.4, lt, rf)
+    for k in range(7): d = 1.6 + 1.15 * k; m.box(-22 + d * 1.3, 14 - d * 1.3, -12.1 + d, 7.1 - d, 122.4 + 2.5 * k, 122.4 + 2.5 * (k + 1), st, sh)
+    m.rod((-4, -2.5, 139.9), (-4, -2.5, 160), 0.5, 0.5, (170, 172, 176))
+    F = ((U0, V1), (U0, V0)); L = V1 - V0                                                                      # the banking floor on Broad Street, tall arches between flat piers
+    for i in range(7): c = L * (i + 0.5) / 7; m.arch(*F, c, 4.6, 1, 13, win, 0.15)
+    for i in range(8): c = 0.7 + (L - 1.4) * i / 7; m.panel(*F, c - 0.7, c + 0.7, 0, 15, lt, 0.7)
+    b = rect(U0, U1, V0, V1); m.cornice(b, 15.4, 1.6, 0.8, lt)
+    for p, q in ((b[0], b[1]), (b[1], b[2]), (b[2], b[3])): m.windows(p, q, (1.6, 6, 10.6), 1.8, 2.9, 4, win)
+    m.best((-1, -0.8), (-4, -2), 215, 66)
+
+
+@nj('Hudson County Courthouse', -74.0575, 40.73163, 44)                                                       # Newark Avenue is at +u, up the hill: the ground there is some 7 m higher than behind
+def courthouse(m):
+    st, sh, lt, rf, win, cop = (214, 212, 206), (186, 184, 178), (228, 226, 220), (150, 152, 152), (84, 92, 102), (130, 158, 144)
+    b = m.box(-20.6, 20.4, -28.7, 27, 0, 26, st, rf); e = m.box(-24.8, -20.6, -11.6, 10.8, 0, 26, st, rf); f = m.box(20.4, 22, -13, 12.7, 0, 26, st, rf)
+    for r in (b, e, f): m.cornice(r, 24, 2, 0.8, lt); m.cornice(r, 11.6, 0.7, 0.35, lt)
+    m.box(-18.4, 18.2, -26.5, 24.8, 26, 29.6, sh, rf); m.box(-13, 13, -19, 18, 29.6, 31.4, sh, rf)
+    for p, q in ((b[0], b[1]), (b[2], b[3])): m.windows(p, q, (2, 7.4), 1.7, 3, 4.4, win); m.windows(p, q, (13.2, 19.4), 1.7, 3.8, 4.4, win)
+    for p, q in (((-20.6, 27), (-20.6, 10.8)), ((-24.8, 10.8), (-24.8, -11.6)), ((-20.6, -11.6), (-20.6, -28.7))): m.windows(p, q, (2, 7.4, 13.2, 19.4), 1.7, 3.2, 4.2, win)
+    for p, q in (((20.4, -28.7), (20.4, -13)), ((20.4, 12.7), (20.4, 27))): m.windows(p, q, (8, 13.2, 19.4), 1.7, 3.4, 4.6, win)
+    m.box(20.4, 32, -28.7, 27, 0, 6.6, sh, lt); [m.box(32 + 0.9 * k, 32.9 + 0.9 * k, -10, 9.7, 0, 6.6 - 0.9 * (k + 1), lt) for k in range(6)]                    # the terrace and steps
+    F = ((22, -13), (22, 12.7)); L = 25.7
+    for i in range(5): c = L * (i + 0.5) / 5; m.arch(*F, c, 2.4, 6.6, 11, win, 0.12); m.panel(*F, c - 1, c + 1, 13.4, 17.6, win, 0.12); m.panel(*F, c - 1, c + 1, 19, 22, win, 0.12)
+    for i in range(6): m.column(23.3, -13 + 0.9 + (L - 1.8) * i / 5, 0.75, 12.3, 23, lt, 10)                   # a two-storey colonnade over an arched ground floor
+    m.box(22, 24.4, -13, 12.7, 6.6, 7.2, lt); m.box(22, 24.3, -13, 12.7, 11.6, 12.3, lt); m.box(22, 24.5, -13, 12.7, 23, 26, lt, rf)
+    for i in range(6): c = -13 + 0.9 + (L - 1.8) * i / 5; m.box(22, 24.2, c - 0.8, c + 0.8, 7.2, 11.6, st)
+    m.rev(-1.5, -1.5, [(9.6, 29.6, st), (9.6, 32, st), (8.6, 32.2, lt), (8.4, 36, st), (9, 36.2, lt), (8.9, 36.9, lt)] + [(8.4 * math.cos(t), 36.9 + 6.6 * math.sin(t), cop) for t in [math.pi / 2 * k / 7 for k in range(6)]] + [(1.7, 43.6, cop), (1.5, 43.7, lt), (1.4, 46.2, lt), (0, 47.6, cop)], 20)
+    m.best((1, -0.55), (0, 0), 92, 62)
+
+
+@nj('Newark Public Library', -74.17072, 40.74458, -27)                                                        # Washington Street is at +u
+def library(m):
+    st, sh, lt, rf, win, cop = (224, 214, 194), (194, 184, 164), (236, 228, 212), (158, 154, 146), (84, 92, 100), (138, 128, 112)
+    U0, U, V0, V1 = -4, 33, -15.6, 16.6
+    m.box(-33, U0, -15, 10, 0, 16.8, sh, rf); m.box(-33, U0, 13.5, 21.5, 0, 17, sh, rf); m.box(-33, -26, 10, 13.5, 0, 16, sh, rf)            # the book stacks behind
+    b = m.box(U0, U, V0, V1, 0, 20.6, st, rf); m.box(0, 28, -11.5, 12.5, 20.6, 23.4, cop, rf); m.hip(4, 24, -7.5, 8.5, 23.4, 25.6, (150, 172, 180), 5)
+    m.cornice(b, 19, 1.7, 1.3, lt); m.cornice(b, 7.2, 0.8, 0.4, lt); m.cornice(b, 0.8, 0.5, 0.3, lt)
+    for p, q in ((b[1], b[2]), (b[0], b[1]), (b[2], b[3])):                                                    # round-arched windows on the main floor, small square ones above and below
+        L = math.dist(p, q); n = round(L / 4.6) // 2 * 2 + 1 if p == b[1] else round(L / 4.6)
+        for i in range(n):
+            c = L * (i + 0.5) / n; mid = p == b[1] and i == n // 2
+            m.arch(p, q, c, 3.1, 8.8, 14.7, lt, 0.15); m.arch(p, q, c, 2.3, 9, 14.2, win, 0.25); m.panel(p, q, c - 0.8, c + 0.8, 16, 18, win, 0.12)
+            if mid: m.arch(p, q, c, 4.2, 0.2, 6.8, lt, 0.4); m.arch(p, q, c, 2.8, 0.2, 6, (70, 58, 48), 0.5)
+            else: m.panel(p, q, c - 0.9, c + 0.9, 2.4, 5.4, win, 0.12)
+        for k in range(1, 7): m.panel(p, q, 0, L, k, k + 0.12, sh, 0.05)
+    for k in range(4): m.box(U, U + 3.2 - 0.7 * k, -3.6 + 0.4 * k, 4.6 - 0.4 * k, 0, 0.25 * (k + 1), lt)
+    m.best((1, -0.6), (12, 0), 74, 62)
 
 
 @nj('Cathedral Basilica (Newark)', None, None, 69.6)                                                         # u runs from the front (the towers) to the apse
