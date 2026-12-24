@@ -58,7 +58,7 @@ L = [
     ('Battery Park', 'BATTERY PARK', 'the tip of Manhattan, Castle Clinton and ferries', (-74.01637, 40.70374)),
     ('Staten Island Ferry', 'WHITEHALL FERRY TERMINAL', 'Whitehall St & South St, free ferry', (-74.01329, 40.70123)),
     ('Washington Square Arch', 'WASHINGTON SQUARE PARK', 'the arch at 5th Ave & Waverly Pl', (-73.99765, 40.73097)),
-    ('Cooper Union', 'COOPER UNION', 'Cooper Sq, 3rd Ave & 7th St', (-73.99125, 40.72928)),
+    ('Cooper Union', 'COOPER UNION', 'Cooper Sq, 3rd Ave & 7th St', (-73.99052, 40.72937)),
     ("Katz's Delicatessen", "KATZ'S DELICATESSEN", 'E Houston St & Ludlow St', (-73.98743, 40.72228)),
     ('Whitney Museum', 'WHITNEY MUSEUM OF AMERICAN ART', 'Gansevoort St, the south end of the High Line', (-74.00916, 40.73955)),
     # Uptown (fallback points; approximate building centres)
