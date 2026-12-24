@@ -164,6 +164,27 @@ class Model:
         for (p, y), (q, z) in zip(arc, arc[1:]): self.face([P(a0, p, y), P(a1, p, y), P(a1, q, z), P(a0, q, z)], roof)
         for a in (a0, a1): self.face([P(a, p, y) for p, y in arc], wall)
 
+    def cut(self, g, a0, a1, col, inner=None, along='v'):
+        """An upright shape (shapely, in metres along the wall and up, with its openings as holes or notches) as thick as from a0 to a1: a real arch."""
+        P = (lambda s, a, z: (s, a, z)) if along == 'v' else (lambda s, a, z: (a, s, z))
+        for q in getattr(g, 'geoms', [g]):
+            rings = [ccw(list(q.exterior.coords)[:-1])] + [ccw(list(h.coords)[:-1]) for h in q.interiors]; pts = [p for r in rings for p in r]
+            idx = earcut.triangulate_float64(np.array(pts, float), np.array(np.cumsum([len(r) for r in rings]), np.uint32))
+            for a in (a0, a1):
+                for k in range(0, len(idx), 3): self.face([P(pts[i][0], a, pts[i][1]) for i in idx[k:k + 3]], col)
+            for n, r in enumerate(rings):
+                for p, q2 in zip(r, r[1:] + r[:1]):
+                    under = inner and (n or (min(p[1], q2[1]) > 0.1 and max(p[1], q2[1]) < max(y for _, y in r) - 0.1) or p[0] == q2[0] and min(x for x, _ in r) < p[0] < max(x for x, _ in r))
+                    self.face([P(p[0], a0, p[1]), P(q2[0], a0, q2[1]), P(q2[0], a1, q2[1]), P(p[0], a1, p[1])], inner if under else col)
+
+    def rod(self, p, q, w, h, col, ends=True):
+        """A square bar from p to q, w wide and h deep (a cable, a rib); w and h can be (at p, at q). ends=False leaves the ends open: one of a chain."""
+        w, h = (x if isinstance(x, tuple) else (x, x) for x in (w, h)); p, q = np.array(p, float), np.array(q, float)
+        d = q - p; d /= np.linalg.norm(d); s = np.cross(d, (0, 0, 1.0)); s = s / np.linalg.norm(s) if np.linalg.norm(s) > 0.02 else np.array((1.0, 0, 0)); t = np.cross(s, d)
+        A, B = ([tuple(o + s * a * w[k] / 2 + t * b * h[k] / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for k, o in enumerate((p, q)))
+        for i in range(4): j = (i + 1) % 4; self.face([A[i], A[j], B[j], B[i]], col)
+        if ends: self.face(A, col); self.face(B, col)
+
     # -- things on a wall. A wall is p -> q with the outside on its right (a ccw ring's own direction)
     def _on(self, p, q):
         d = math.dist(p, q); e = ((q[0] - p[0]) / d, (q[1] - p[1]) / d); o = (e[1], -e[0])

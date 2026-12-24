@@ -234,8 +234,10 @@ export function createMeshLayer(map, files = ['data/tower-meshes.json', 'data/la
         gl.uniform1f(loc.gain, t.gain);
         gl.uniform1f(loc.alpha, t.alpha);
         gl.uniform1f(loc.mute, t.mute);
-        gl.depthMask(t.alpha >= 1);
         gl.bindVertexArray(t.vao);
+        const skin = t.alpha < 1 && t.alpha > 0.3; // a see-through neighbour: its depth first, so only its outside shows and not the far walls through its roof
+        gl.depthMask(t.alpha >= 1 || skin);
+        if (skin) { gl.colorMask(false, false, false, false); gl.drawElements(gl.TRIANGLES, t.count, gl.UNSIGNED_SHORT, 0); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); }
         gl.drawElements(gl.TRIANGLES, t.count, gl.UNSIGNED_SHORT, 0);
       }
       gl.bindVertexArray(null);

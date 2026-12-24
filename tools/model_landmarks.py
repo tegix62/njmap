@@ -9,9 +9,10 @@ height maps (tools/lidar_heightmap.py), and the facade is set out from its photo
 and not as the shape: tracing its points gave lumps. Window counts and ornament are simplified.
 """
 import json, math, os, sys
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, Point
 from shapely.ops import unary_union
 from modelkit import Model, rect, disc, chamfer, squircle, ccw
+from shapely.geometry import box as sbox
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NYC, NJ, TOW = {}, {}, {}
@@ -138,7 +139,7 @@ def javits(m):
 def exchange(m):
     st, sh = (240, 234, 220), (206, 199, 182)
     m.prism([m.uv(*p) for p in [(27, 8), (9, -28), (-10, -18), (-7, -14), (-28, -4), (-12, 28)]], 0, 41, st, (176, 172, 164))
-    W = ((0, 0), (40, 0))
+    W = ((0, 0), (40, 0)); m.best((0.3, -1), (18, 12), 62, 66)
     m.box(1, 39, -1.6, 0, 0, 10.5, st); m.cornice(rect(1, 39, -1.6, 0.4), 10.5, 0.8, 0.6, sh)                 # the rusticated base, seven doors and seven windows
     B = ((1, -1.6), (39, -1.6))
     for k in range(7): m.panel(*B, 4 + k * 4.55, 6.7 + k * 4.55, 0.5, 4.6, DARK); m.arch(*B, 5.35 + k * 4.55, 2.4, 6, 9.6, DARK)
@@ -157,7 +158,7 @@ def exchange(m):
 @nyc('Federal Hall', -74.010248, 40.707327, 53.7, (-16.5, -21.5))                                           # u runs in from Wall Street, the steps are at u = 0
 def federal(m):
     st, sh, rf = (234, 230, 220), (204, 199, 188), (150, 156, 158)
-    L, W = 56, 14.2
+    L, W = 56, 14.2; m.best((-1, 0.45), (26, 0), 60, 66)
     for k in range(6): m.box(0.9 * k, 7, -W, W, 0.6 * k, 0.6 * (k + 1), sh)                                    # the steps up from Wall Street, between their two cheek walls
     for s in (-1, 1): m.box(0, 7, *sorted((s * W, s * (W - 1.6))), 0, 4, st)
     m.box(7, L, -W, W, 0, 3.6, st)
@@ -303,6 +304,267 @@ def plaza(m):
     for u, v in ((e, n), (e, S), (wn, n)):                                                                    # round turrets on the corners
         m.rev(u - 0.6, v + (-0.6 if v > S else 0.6), [(0.4, 8.5, sh), (2.6, 11.5, st), (2.6, 60, sh), (3, 60, sh), (3, 61, gr), (2.6, 61, gr), (1.7, 65.5, gr), (0.4, 68.5, gr), (0, 71, gr)], 12)
     m.box(e, e + 4, (S + n) / 2 - 7, (S + n) / 2 + 7, 0, 5, st, gr)
+
+
+def arched(s, w, z0, z1, pointed=False, n=12):
+    """The shape of an arched opening, for cutting out of a wall."""
+    r = w / 2
+    if pointed: head = [(s + r * math.cos(t) * 2 - r, z1 - r * math.sqrt(3) + 2 * r * math.sin(t)) for t in [math.pi / 3 * k / 6 for k in range(7)]]; head += [(2 * s - x, y) for x, y in head[-2::-1]]
+    else: head = [(s + r * math.cos(math.pi * k / n), z1 - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    return Polygon([(s - r, z0), (s + r, z0)] + head)
+
+
+@nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
+def amnh(m):
+    pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)
+    G = 1.5; Z = lambda z: z - G
+    def wing(u0, u1, v0, v1, e, r, al, col=pk, roof=red, rows=(2, 7.4, 12.8, 18.2, 23), i=0):
+        q = m.box(u0, u1, v0, v1, 0, Z(e), col, False); m.cornice(q, Z(e) - 0.9, 0.9, 0.7, sh if col is pk else (206, 178, 156))
+        m.allround(q, rows[:3], 2.3, 3.6, 4.6, win, margin=2.5); m.allround(q, rows[3:4], 2.3, 3.6, 4.6, win, margin=2.5, arched=True); m.allround(q, rows[4:], 1.5, 1.8, 4.6, win, margin=2.5)
+        m.hip(u0 - 0.7, u1 + 0.7, v0 - 0.7, v1 + 0.7, Z(e), Z(r), roof) if al == 'h' else m.gable(u0, u1, v0, v1, Z(e), Z(r), roof, col, al, 0.6)
+    # 77th Street, the oldest front: a long range with steep red roofs, square towers and round turrets at both ends, a taller middle over the carriage arches
+    wing(-76, 78, -92, -73, 28.8, 33.2, 'u'); wing(-95, -73, -74, -20, 28.6, 33.2, 'v'); wing(77, 99, -74, -14, 29, 34.6, 'v'); wing(77, 99, 27, 85, 29, 34.4, 'v', (222, 194, 172), red, (2,))   # (the north wing is almost blank)
+    m.box(-17, 20, -94, -72, 0, Z(32), pk, False); m.gable(-17, 20, -94, -72, Z(32), Z(40.6), red, pk, 'u', 0.6); S = ((-17, -94), (20, -94)); m.windows(*S, (8.5, 15, 21), 2.3, 4, 4.4, win, 2.5); m.windows(*S, (26.4,), 1.6, 2.6, 3.2, win, 2.5)
+    for s in (6, 18.5, 31): m.face([(s - 17 - 2.6, -94.3, Z(31.5)), (s - 17 + 2.6, -94.3, Z(31.5)), (s - 17, -94.3, Z(38.5))], pk); m.panel(*S, s - 0.8, s + 0.8, Z(32), Z(34.6), win, 0.5)
+    m.box(-16, 19, -101, -94, 0, 10.6, sh, (176, 150, 138)); F = ((-16, -101), (19, -101)); [m.arch(*F, s, 4.2, 0.5, 8.2, (70, 64, 66)) for s in (3.5, 10.5, 17.5, 24.5, 31.5)]
+    for u in (-20.5, 23.5): m.rev(u, -96, [(3.9, 0, pk), (3.9, Z(32), sh), (4.4, Z(32), sh), (4.4, Z(33), red), (0.15, Z(41), red), (0, Z(43), red)], 12); T = disc(u, -96, 3.9, 12); [m.arch(p, q, 1, 1, z, z + 3.2, win, 0.15, n=4) for p, q in zip(T, T[1:] + T[:1]) for z in (9, 15.5, 22, 27)]
+    for u, tu, du in ((-83, -99.4, -1), (89, 104.5, 1)):
+        q = m.box(u - 10.5, u + 10.5, -93, -71.5, 0, Z(34.8), pk, False); m.allround(q, (2, 7.4, 12.8, 18.2, 24.5, 29), 2, 3.2, 4.4, win, margin=2.5); m.cornice(q, Z(33.8), 1, 0.8, sh); m.hip(u - 11, u + 11, -93.5, -71, Z(34.8), Z(42.6), red, 8)
+        for p, r in ((q[0], q[1]), (q[1], q[2]), (q[3], q[0])):
+            d, f = m._on(p, r); m.face([f(6, Z(34.8), 0.2), f(d - 6, Z(34.8), 0.2), f(d / 2, Z(41.5), 0.2)], pk); m.arch(p, r, d / 2, 1.8, Z(35.2), Z(38.6), win, 0.5)
+        m.rev(tu, -97.4, [(6.6, 0, sh), (6.6, 5.5, pk), (6.2, 5.5, pk), (6.2, Z(35), sh), (7, Z(35), sh), (7, Z(36.6), sh), (6.4, Z(36.6), red), (3.4, Z(42.6), red), (1.1, Z(47.4), red), (0.3, Z(48.6), cu), (0, Z(51), cu)], 16)
+        T = disc(tu, -97.4, 6.2, 16); [m.arch(p, r, 1.2, 1.3, z, z + 3.4, win, 0.15, n=4) for p, r in zip(T, T[1:] + T[:1]) for z in (1.4, 7.4, 13, 18.6, 24, 29)]
+    m.box(-10, 13, -73, -14, 0, Z(29), pk, False); m.gable(-10, 13, -73, -14, Z(29), Z(32), cu, pk, 'v', 0.4); m.box(-13, 19, -20, -9.5, 0, Z(33), pk, cu)
+    # behind: the lecture hall, the library stack and the halls between the courts
+    for a, z, c in (((13, 24, -73, 25), 24, cu), ((23, 69, -28, -6), 38, gravel), ((26, 40, -16, -6), 44, gravel), ((23, 78, -1, 18), 32.5, gravel), ((60, 70, -2, 8), 36, gravel), ((18, 26, 2, 17), 42, gravel), ((37, 78, 18, 39), 30, gravel),
+                    ((24, 78, -58, -28), 12.5, (120, 122, 120)), ((27, 78, -73, -57), 35, (176, 190, 184)), ((-66, -32, -39, -21), 28, gravel), ((-66, -14, -56, -38), 22.5, cu), ((-70, -14, -73, -56), 12.5, gravel), ((-65, -39, 35, 73), 26, cu), ((-60, 37, 14, 38), 12, gravel)):
+        m.box(*a, 0, Z(z), l2 if z in (30, 32.5, 36) else sh, c)
+    m.box(-39, 34, 38, 82, 0, Z(6), l2, (150, 176, 122))                                                        # the Ross Terrace
+    w = (232, 230, 222); g = unary_union([Polygon(squircle(16, 18, 3, 40, -30, 4)), Polygon(squircle(19, 14, 3, 40, -52, 8)), Polygon(squircle(12, 13, 3, 40, -10, 2))]); m.slab(g, 0, 28, (222, 196, 180), w, 1.2)     # the Gilder Center of 2023: newer than the survey, its outline from the satellite
+    for k in range(4): m.disc_on((-71, 16), (-71, 0), 8, 6 + 6.4 * k, 2.6 - 0.3 * k, (120, 142, 152), 0.35)
+    # the Rose Center: a glass cube round a white sphere
+    gl, fr = (150, 184, 200), (206, 220, 226); q = m.box(34, 71, 39, 78, Z(4), Z(33.6), gl, (222, 224, 220)); m.foot.append(q)
+    for p, r in ((q[2], q[3]), (q[3], q[0]), (q[1], q[2])):
+        d = math.dist(p, r); m.disc_on(p, r, d / 2, Z(18.6), 12.6, (238, 240, 240), 0.2, 32)
+        for k in range(9): m.panel(p, r, d * k / 8 - 0.16, d * k / 8 + 0.16, Z(4), Z(33.6), fr, 0.4)
+        for k in range(8): m.panel(p, r, 0, d, Z(4 + 4.2 * k) - 0.14, Z(4 + 4.2 * k) + 0.14, fr, 0.4)
+    # Central Park West: the Roosevelt Memorial, a triumphal arch between pairs of columns, and the great barrel-vaulted hall behind it
+    c = 6.5; m.box(76, 100, -15, 28, 0, Z(35), lime, False); m.gable(76, 100, -15, 28, Z(35), Z(39.2), cu, lime, 'v', 0.3)
+    hole = arched(c, 11.5, 3, 21.5); body = sbox(c - 18, 0, c + 18, Z(34.6)).difference(hole); m.cut(body, 101, 108.5, lime, l2, 'u'); m.box(100, 101.1, c - 18, c + 18, 0, Z(34.6), lime, l2); m.box(100, 108.5, c - 6, c + 6, 0, 3, l2)
+    B = ((101.1, c - 5.75), (101.1, c + 5.75)); m.arch(*B, 5.75, 10.5, 3, 20.8, (74, 92, 108)); [m.panel(*B, s - 0.2, s + 0.2, 3, 19, l2, 0.5) for s in (3.2, 5.75, 8.3)]; m.panel(*B, 0.4, 11, 9.6, 10.3, l2, 0.55)
+    A = ((108.5, c - 18), (108.5, c + 18))
+    for u, z0, z1, o in ((0, 23.2, 24.4, 1), (0, 28.6, 29.4, 0.6), (0, Z(33.6), Z(34.6), 0.5)): m.cornice(rect(100, 108.5, c - 18, c + 18), z0, z1 - z0, o, l2)
+    m.panel(*A, 9.5, 26.5, 25, 28.2, l2, 0.25)
+    for v in (c - 14.6, c - 8.6, c + 8.6, c + 14.6):
+        m.box(108.5, 112, v - 1.7, v + 1.7, 0, 4, lime); m.column(110.4, v, 1.25, 4, 20.4, lime, 12); m.box(108.5, 112, v - 1.7, v + 1.7, 20.4, 23.6, lime); m.rev(110.6, v, [(0.9, 23.6, l2), (1, 26, l2), (0.6, 27.6, l2), (0.5, 28.4, l2), (0, 28.8, l2)], 8)
+    for v in (c - 11.6, c + 11.6): m.panel(*A, v - c + 18 - 0.9, v - c + 18 + 0.9, 5, 9, l2, 0.3)
+    for v0, v1 in ((-23, c - 18), (c + 18, 36)): m.box(99, 107, v0, v1, 0, 11.6, lime, l2)
+    for k in range(6): m.box(108, 122 - 1.6 * k, c - 13, c + 13, 0, 0.5 * (k + 1), (222, 214, 200))
+    m.best((1, -0.3), (20, -6), 215, 60)
+
+
+@nyc('The Met', -73.9632, 40.7794, -29)                                                                      # u runs to Fifth Avenue (the front at u = 57), v north
+def met(m):
+    st, sh, rf, gy, gl, win, tile = (232, 224, 208), (208, 198, 180), (190, 166, 138), (206, 208, 206), (166, 188, 198), (74, 82, 92), (190, 112, 88)
+    c = -7; f = 57
+    for a, z, t in (((-107, -77, 82, 138), 20.2, gy), ((-78, -46, 80, 134), 24.1, (226, 218, 206)), ((-46, 21, 82, 138), 22, (186, 200, 208)), ((-107, -77, -160, -98), 20.6, gy), ((-78, -45, -150, -98), 24.1, (226, 218, 206)), ((-45, 21, -150, -98), 21.8, (186, 200, 214)),
+                    ((-72, 20, -98, -70), 28.2, gy), ((-72, 20, -97, -91), 30.6, gy), ((-78, -12, -70, 42), 23.5, (222, 220, 214)), ((-78, -24, 42, 82), 24.8, gy), ((-34, -24, 42, 96), 27, gy), ((-12, 22, -70, -41), 22, gy), ((-12, 21, 26, 62), 18.5, rf), ((-12, 21, 62, 82), 16, gl), ((-12, 23, -41, 26), 30.3, rf), ((16, 22, -39, -33), 34.2, rf), ((16, 22, 19, 25), 33, rf),
+                    ((-92, -78, -62, 32), 18, gl)): m.box(*a, 0, z, st if a[1] > 22 else sh, t)
+    m.rev(-104, -14, [(15, 0, sh), (15, 11, gl), (0.2, 19, gl)], 4, 0.5)                                        # the Lehman wing's glass pyramid
+    for v0, v1, a, b in ((138, 147, 21.8, 7), (-150, -161, 21.8, 4)):                                             # the two sloping walls of glass: the Temple of Dendur's and the Rockefeller wing's
+        m.face([(-46, v0, a), (21, v0, a), (21, v1, b), (-46, v1, b)], gl); m.face([(-46, v1, b), (21, v1, b), (21, v1, 0), (-46, v1, 0)], sh); [m.face([(u, v0, 0), (u, v1, 0), (u, v1, b), (u, v0, a)], sh) for u in (-46, 21)]
+        for k in range(13): u = -46 + 67 * k / 12; m.face([(u - 0.2, v0, a + 0.35), (u + 0.2, v0, a + 0.35), (u + 0.2, v1, b + 0.35), (u - 0.2, v1, b + 0.35)], st)
+    # the wings on Fifth Avenue, flat and long, and the pavilions that end them
+    for v0, v1 in ((26, 84), (-100, -41)):
+        z = 19.6 if v0 > 0 else 21.4; q = m.box(20, 53.5, v0, v1, 0, z, st, rf); m.box(24, 46, v0 + 4, v1 - 4, z, z + 1.7, st, rf); F = ((53.5, v0), (53.5, v1)); L = v1 - v0
+        m.cornice(q, 16.4, 1.2, 1, sh); m.panel(*F, 0, L, 3.2, 4, sh, 0.45); n = 9; g = (L - 2) / n
+        for k in range(n):
+            s = 1 + g * (k + 0.5); m.panel(*F, s - 1.35, s + 1.35, 6, 12.6, sh, 0.25); m.panel(*F, s - 0.95, s + 0.95, 6.4, 12.2, win, 0.45); m.panel(*F, s - g / 2 - 0.55, s - g / 2 + 0.55, 4, 16.4, sh, 0.5); m.panel(*F, s - 0.9, s + 0.9, 0.8, 2.6, win, 0.45)
+    for v0, v1 in ((82, 147), (-162, -98)):
+        q = m.box(21, 66, v0, v1, 0, 20.4, st, rf); m.cornice(q, 17, 1.2, 1, sh); m.hip(52, 66, v0 + 1, v1 - 1, 20.4, 25.4, tile); m.box(24, 50, v0 + 3, v1 - 3, 20.4, 24.2, st, rf); m.box(31, 44, v0 + 24, v1 - 24, 24.2, 25.6, gl, gl); F = (q[1], q[2]); L = v1 - v0
+        m.panel(*F, 0, L, 3.2, 4, sh, 0.45)
+        for k in range(8): s = 1.5 + (L - 3) * (k + 0.5) / 8; m.panel(*F, s - 1.3, s + 1.3, 6.4, 12.2, win, 0.45); m.panel(*F, s - 1.7, s + 1.7, 12.6, 13.4, sh, 0.6)
+        for k in range(9): s = 0.8 + (L - 1.6) * k / 8; m.panel(*F, s - 0.7, s + 0.7, 4, 17, sh, 0.5)
+    # the Great Hall behind its front of 1902: three arches between four pairs of columns, each pair carrying a pile of uncarved stone
+    q = m.box(22, f, c - 33.5, c + 33.5, 0, 28.6, st, False); m.parapet(q, 27.6, 1.2, 1, st, rf); m.hip(25, 52, c - 31, c + 31, 28, 32.6, rf, 11); F = (q[1], q[2])
+    m.cornice(q, 3.2, 0.6, 0.35, sh); m.cornice(q, 19.4, 1.7, 1.2, sh); m.cornice(q, 26.8, 0.9, 0.8, sh)
+    for k in range(17): m.box(f - 0.4, f + 1.1, c - 32 + 4 * k - 0.45, c - 32 + 4 * k + 0.45, 27.7, 29.4, sh)      # the cresting
+    for s in (15.4, 33.5, 51.6):
+        m.arch(*F, s, 12, 3.2, 18.6, sh, 0.3, n=14); m.arch(*F, s, 8.7, 3.2, 16.6, win, 0.6, n=14); m.panel(*F, s - 4.35, s + 4.35, 11.2, 11.9, st, 0.8); [m.panel(*F, s + d - 0.17, s + d + 0.17, 3.2, 15.6, st, 0.8) for d in (-1.5, 1.5)]
+    m.panel(*F, 31.6, 35.4, 3.2, 9, (150, 124, 84), 0.9)
+    for k in range(4):
+        v = c - 28 + 18.67 * k; m.box(f, f + 4, v - 4, v + 4, 0, 5.6, st); m.box(f, f + 3.8, v - 3.9, v + 3.9, 18.6, 23.4, st, sh); m.cornice(rect(f, f + 3.8, v - 3.9, v + 3.9), 22.2, 1.1, 0.7, sh)
+        for d in (-2.3, 2.3): m.column(f + 2.4, v + d, 1.05, 5.6, 18.6, st, 12)
+        m.box(f + 0.2, f + 3.4, v - 3.2, v + 3.2, 23.4, 26, sh); m.box(f + 0.3, f + 3, v - 2.5, v + 2.5, 26, 28.4, st); m.box(f + 0.5, f + 2.6, v - 1.7, v + 1.7, 28.4, 30.4, sh)
+    for k in range(7): m.box(f, 74 - 2.1 * k, c - 24 + 1.4 * k, c + 24 - 1.4 * k, 0, 0.46 * (k + 1), (206, 202, 194) if k % 2 else (192, 188, 180))   # the steps
+    m.best((1, -0.28), (46, c), 120, 66)
+
+
+@nyc('Washington Square Arch', -73.99711, 40.73124, -29, (0.9, -1.1))                                        # v runs up Fifth Avenue
+def wsarch(m):
+    st, sh, dk = (240, 236, 224), (216, 209, 193), (190, 182, 166); W, D = 8.65, 3.6
+    m.cut(sbox(-W, 0, W, 18).difference(arched(0, 9.14, -1, 14.33, n=20)), -D, D, st, sh)
+    for u0, u1 in ((-W, -4.57), (4.57, W)): m.foot.append(rect(u0, u1, -D, D)); m.box(u0 - 0.35, u1 + 0.35, -D - 0.35, D + 0.35, 0, 1.6, sh)
+    r = rect(-W, W, -D, D); m.cornice(r, 14.95, 0.45, 0.35, sh); m.cornice(r, 17.4, 0.6, 0.7, sh); m.cornice(r, 18, 0.55, 1.25, st); m.cap(r, 18.55, sh)
+    a = m.box(-W + 0.5, W - 0.5, -D + 0.5, D - 0.5, 18, 22, st, sh); m.cornice(a, 21.7, 0.6, 0.55, st); m.cap(a, 22.3, sh)
+    for F, G in ((((-W, -D), (W, -D)), ((-W + 0.5, -D + 0.5), (W - 0.5, -D + 0.5))), (((W, D), (-W, D)), ((W - 0.5, D - 0.5), (-W + 0.5, D - 0.5)))):
+        d, f = m._on(*F); n = 20                                                                               # the ring of the arch, and the great eagle on its keystone
+        for i in range(n):
+            t0, t1 = math.pi * i / n, math.pi * (i + 1) / n; P = lambda R, t: f(W + R * math.cos(t), 9.76 + R * math.sin(t), 0.35); m.face([P(4.57, t0), P(5.35, t0), P(5.35, t1), P(4.57, t1)], sh)
+        for s0, s1 in ((0, W - 4.57), (W + 4.57, 2 * W)):
+            m.panel(*F, s0, s1, 9.2, 9.9, sh, 0.35); m.panel(*F, s0 + 0.55, s1 - 0.55, 10.3, 14.6, sh, 0.2); m.disc_on(*F, (s0 + s1) / 2, 12.9, 1.15, dk, 0.4); m.disc_on(*F, (s0 + s1) / 2, 12.9, 0.75, st, 0.5); m.panel(*F, (s0 + s1) / 2 - 1.1, (s0 + s1) / 2 + 1.1, 10.7, 11.4, dk, 0.4)
+        for sg in (-1, 1): m.face([f(W + sg * 5.5, 14.5, 0.25), f(W + sg * 5.5, 11.6, 0.25), f(W + sg * 4.4, 13.4, 0.25), f(W + sg * 2.6, 14.5, 0.25)], dk)        # Fame and Peace in the corners
+        for k in range(17): m.disc_on(*F, 0.9 + (2 * W - 1.8) * k / 16, 16.4, 0.42, dk if k % 2 else sh, 0.4, 8)
+        m.panel(*F, W - 0.75, W + 0.75, 13.6, 16, dk, 0.9); m.face([f(W - 2, 17, 0.8), f(W - 0.5, 15.4, 0.8), f(W + 0.5, 15.4, 0.8), f(W + 2, 17, 0.8), f(W, 16.6, 0.8)], sh)
+        L = 2 * W - 1; m.panel(*G, 0.4, 3, 19.2, 21.3, sh, 0.2); m.panel(*G, L - 3, L - 0.4, 19.2, 21.3, sh, 0.2); m.panel(*G, 3.6, L - 3.6, 19.2, 21.3, sh, 0.15); [m.panel(*G, 4.4, L - 4.4, z, z + 0.3, dk, 0.3) for z in (19.6, 20.15, 20.7)]
+    for u in (-6.6, 6.6): m.box(u - 1, u + 1, D, D + 1, 0, 3.6, sh); m.rev(u, D + 0.6, [(0.55, 3.6, dk), (0.75, 6, dk), (0.4, 7.4, dk), (0.36, 8.2, dk), (0, 8.5, dk)], 8)          # Washington twice, on the Fifth Avenue side
+    m.best((0.18, -1), (0, 0), 34, 72)
+
+
+@nyc('Cathedral of St. John the Divine', -73.9619, 40.8036, -29)                                              # u runs from the front on Amsterdam Avenue (u = -83) to the apse, v north
+def stjohn(m):
+    st, sh, lt, rf, dome, dk, win = (206, 190, 164), (180, 164, 138), (222, 210, 188), (156, 130, 114), (124, 104, 96), (112, 114, 110), (72, 74, 88)
+    G = 5.3; Z = lambda z: z - G; A = 21.2
+    # the nave: a steep roof over two tiers of aisles, with buttresses and pinnacles every nine metres
+    m.box(-66, 6, 1.5, 41, 0, Z(35), st, rf); m.box(-66, 6, 5, 37.4, Z(35), Z(43.6), st, rf); m.box(-66, 6, 10.3, 32.1, Z(43), Z(48), st, False); m.gable(-82, 6, 10.3, 32.1, Z(48), Z(59.4), rf, st, 'u', 0.5)
+    for k in range(7):
+        u = -57.5 + 9 * k; big = k % 2
+        for sg in (-1, 1):
+            v = A + sg * 18.2; a, b = sorted((v + sg * 3.6, v - sg * 1.8)); m.box(u - 1, u + 1, a, b, 0, Z(44 if big else 41.5), sh); m.box(u - 1.1, u + 1.1, v - 1.1, v + 1.1, Z(41), Z(48), st); m.spire(u, v, 1.5, Z(48), Z(53.6 if big else 50.5), sh)
+            m.face([(u, v - sg * 1, Z(47)), (u, v - sg * 7.6, Z(47.6)), (u, v - sg * 7.6, Z(43.6)), (u, v - sg * 1, Z(43.6))], sh)
+    for p, q, w in (((-62, 1.5), (6, 1.5), 0), ((6, 41), (-62, 41), 0), ((-62, 5), (6, 5), 1), ((6, 37.4), (-62, 37.4), 1)):
+        for k in range(7):
+            s = 9 * (k + 0.5) + (0 if p[0] < 0 else 5) - 4.5
+            if s > 2: [m.arch(p, q, s + d, 2.2, Z(37) if w else 10, Z(42.6) if w else 26, win, pointed=True) for d in (-1.6, 1.6)]
+    # the crossing under its tiled dome (put up in 1909 to last ten years)
+    m.box(5, 41.5, 1.5, 41, 0, Z(38), st, rf); m.rev(23.4, A, [(20.2, Z(37), st), (20.2, Z(46), sh), (20.6, Z(46), sh), (20.6, Z(47), dome), (18, Z(50.2), dome), (14, Z(53.4), dome), (9, Z(55.6), dome), (4, Z(56.5), dome), (0.1, Z(56.8), dome)], 32)
+    for u, v in ((7.5, 4), (39.5, 4), (7.5, 38.4), (39.5, 38.4)): m.box(u - 2.4, u + 2.4, v - 2.4, v + 2.4, 0, Z(41), st, rf)
+    m.box(8, 40, 41, 60, 0, 10, st, (232, 232, 228)); m.box(17.5, 36.5, -33, 2, 0, Z(21.7), st, (232, 232, 228)); m.windows((36.5, -33), (36.5, 0), (3,), 2, 8, 5, win, arched=True)
+    m.arch((41.5, 1.5), (5, 1.5), 18, 24, Z(22), Z(38), sh, 0.2, n=14)
+    # the choir and apse, and the ring of chapels round them
+    m.box(41, 66, 3.6, 38.8, 0, Z(41), st, False); m.gable(41, 66, 3.6, 38.8, Z(41), Z(52.6), dk, st, 'u', 0.4)
+    N = 10; R = [(66 + 17.4 * math.sin(math.pi * k / N), A - 17.6 * math.cos(math.pi * k / N)) for k in range(N + 1)]
+    for p, q in zip(R, R[1:]):
+        m.face([(*p, 0), (*q, 0), (*q, Z(41)), (*p, Z(41))], st); m.face([(*p, Z(41)), (*q, Z(41)), (66, A, Z(52.6))], dk); m.arch(p, q, math.dist(p, q) / 2, 2.6, Z(25), Z(39), win, pointed=True); m.box(p[0] - 0.8, p[0] + 0.8, p[1] - 0.8, p[1] + 0.8, 0, Z(43.4), sh)
+    ring = unary_union([Point(66, A).buffer(24), sbox(42, A - 24, 66, A + 24)] + [Point(66 + 26.5 * math.sin(math.radians(a)), A - 26.5 * math.cos(math.radians(a))).buffer(6.3) for a in (4, 32, 61, 90, 119, 148, 176)] + [sbox(46, A - 33, 62, A - 20), sbox(46, A + 20, 62, A + 32)]).simplify(0.35)
+    q = ccw(list(ring.exterior.coords)[:-1]); m.prism(q, 0, Z(22.4), st, dk); m.cornice(q, Z(21.4), 1, 0.5, sh); m.allround(q, (5,), 1.6, 8.5, 2.6, win, margin=0.4, arched=True, least=3)
+    # the west front: five portals, the rose, the south tower as far as it has got and the stub of the north one
+    w, e, S, T, N1 = -84, -64, -8.4, A - 12.6, A + 12.6; F = ((w, 51), (w, S)); L = 51 - S; K = 51 - A
+    m.box(w, e, S, T, 0, Z(61.3), st, sh); m.box(w, e, N1, 51, 0, Z(50.8), st, sh); m.box(w, e, T, N1, 0, Z(49.3), st, False); m.face([(w, T, Z(49.3)), (w, N1, Z(49.3)), (w, A, Z(60.4))], st); m.gable(w, e, T, N1, Z(49.3), Z(60), rf, st, 'u')
+    for u, v in ((w + 1.6, S + 1.6), (e - 1.6, S + 1.6), (w + 1.6, T - 1.6), (e - 1.6, T - 1.6)): m.box(u - 1.7, u + 1.7, v - 1.7, v + 1.7, Z(55), Z(66.6), st); m.spire(u, v, 1.4, Z(66.6), Z(69), sh)
+    for v in (S + 5.6, S + 8.4, S + 11.2): m.box(w, w + 1, v - 0.6, v + 0.6, Z(61), Z(64.4), st)
+    for p, q in (F, ((w, S), (e, S)), ((e, S), (e, T))):
+        o = K if p == F[0] else 0; mid = (L - (T - S) / 2) if p == F[0] else math.dist(p, q) / 2
+        for d in (-1.8, 1.8): m.arch(p, q, mid + d, 2.4, Z(51.2), Z(59.6), win, pointed=True)
+        for d in (-4.5, -1.6, 1.6, 4.5): m.arch(p, q, mid + d, 1.6, Z(41), Z(46.6), win, pointed=True)
+    for d in (-4.5, -1.6, 1.6, 4.5): m.arch(*F, (51 - N1) / 2 + d, 1.6, Z(41) - 4, Z(46.6) - 4, win, pointed=True)
+    for z, h in ((14.6, 0.9), (22.2, 0.8), (40.6, 0.8), (44.2, 0.7)): m.panel(*F, 0, L, z, z + h, sh, 0.7)
+    for z in (Z(56), Z(60.2)): m.panel(*F, 51 - T, L, z, z + 0.8, sh, 0.7)
+    m.arch(*F, K, 14, 22.6, 41, sh, 0.5, pointed=False, n=16); m.disc_on(*F, K, 32.4, 6.3, lt, 0.8, 24); m.disc_on(*F, K, 32.4, 5.6, win, 0.95, 24); d0, f0 = m._on(*F)
+    for k in range(12): t = math.pi * k / 6; m.face([f0(K + 1.5 * math.cos(t) - 0.16 * math.sin(t), 32.4 + 1.5 * math.sin(t) + 0.16 * math.cos(t), 1.1), f0(K + 5.6 * math.cos(t) - 0.16 * math.sin(t), 32.4 + 5.6 * math.sin(t) + 0.16 * math.cos(t), 1.1), f0(K + 5.6 * math.cos(t) + 0.16 * math.sin(t), 32.4 + 5.6 * math.sin(t) - 0.16 * math.cos(t), 1.1), f0(K + 1.5 * math.cos(t) + 0.16 * math.sin(t), 32.4 + 1.5 * math.sin(t) - 0.16 * math.cos(t), 1.1)], lt)
+    m.disc_on(*F, K, 32.4, 1.5, lt, 1.2, 12)
+    for d in (-10.4, 10.4): m.arch(*F, K + d, 3.8, 24, 36, win, 0.5, pointed=True)
+    for s, wd, z1, zg in ((K, 13, 19.5, 27.6), (8, 11, 14.8, 21), (L - 8, 11, 14.8, 21), (K - 11.4, 6.4, 11, 0), (K + 11.4, 6.4, 11, 0)):
+        if zg: m.face([f0(s - wd / 2 - 1, z1 - wd * 0.45, 2.4), f0(s + wd / 2 + 1, z1 - wd * 0.45, 2.4), f0(s, zg, 2.4)], lt); m.face([f0(s - wd / 2 - 1, z1 - wd * 0.45, 2.4), f0(s, zg, 2.4), f0(s, zg, 0), f0(s - wd / 2 - 1, z1 - wd * 0.45, 0)], sh); m.face([f0(s + wd / 2 + 1, z1 - wd * 0.45, 2.4), f0(s, zg, 2.4), f0(s, zg, 0), f0(s + wd / 2 + 1, z1 - wd * 0.45, 0)], sh)
+        o = 2.7 if zg else 0.6; [m.arch(*F, s, wd * k, 1.5, z1 - wd * (1 - k) / 2, c, o + 0.25 * i, n=12) for i, (k, c) in enumerate(((1, sh), (0.84, lt), (0.68, sh), (0.54, (92, 72, 58))))]
+    for s in (0.9, 15, K - 7.6, K + 7.6, L - 16.4, L - 0.9):
+        a, b = f0(s, 0, 0)[:2], None; m.box(w - 3, w, a[1] - 1, a[1] + 1, 0, 22, st); m.spire(w - 1.5, a[1], 1.6, 22, 28, sh); m.box(w - 1.6, w, a[1] - 0.9, a[1] + 0.9, 22, 41, st); m.spire(w - 0.8, a[1], 1.2, 41, 45, sh)
+    for k in range(4): m.box(w - 11 + 1.8 * k, w, S - 1, 52, 0, 0.36 * (k + 1), (200, 194, 182))
+    m.best((-1, -0.5), (-40, A), 135, 64)
+
+
+@nyc('Oculus', -74.011446, 40.711497, -38.3)                                                                  # u runs along the skylight, v across; every number off the 2017 survey, flown after it opened (the 2014 one shows it half built)
+def oculus(m):
+    wh, lo, gl, sky = (250, 251, 251), (222, 227, 231), (150, 172, 186), (120, 150, 172); c = 4
+    US = (-50, -44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22, 28, 34, 40, 46, 50); ZS = (9.5, 17.2, 23, 27.2, 31, 33, 35.2, 36.3, 37, 37, 36.4, 34.6, 32.6, 29.4, 26, 21.6, 15.6, 10)
+    UP = (15, 20, 22, 24, 27, 30, 33, 36.5, 39, 41.5, 44, 47, 50.5, 53.3, 55.5, 58, 61, 62); DN = (-33, -34, -33, -31, -29, -27.5, -26, -23.5, -21.5, -20, -18, -16, -14.5, -13, -11.5, -10, -8, -7)   # how far out the ribs of either wing reach
+    def at(T, u):
+        for i in range(len(US) - 1):
+            if u <= US[i + 1]: k = (u - US[i]) / (US[i + 1] - US[i]); return T[i] + (T[i + 1] - T[i]) * k
+        return T[-1]
+    half = lambda u: 14.6 * (1 - min(1, abs(u) / 50.5) ** 3.2) ** 0.5
+    def hull(u, sg):                                                                                          # from the pavement up the outside of the hall and in to the skylight
+        h, z = max(half(u), 4.2), at(ZS, u) - 1.4; return [(u, c + sg * (4 + (h - 4) * a), z * b) for a, b in ((1, 0), (1, 0.3), (0.95, 0.5), (0.82, 0.68), (0.58, 0.84), (0.28, 0.95), (0, 1))]
+    N = 48; P = [-49 + 98 * k / N for k in range(N + 1)]
+    for sg in (-1, 1):
+        H = [hull(u, sg) for u in P]
+        for a, b in zip(H, H[1:]): [m.face([a[i], b[i], b[i + 1], a[i + 1]], gl) for i in range(6)]
+        for u, h in zip(P, H):
+            for i in range(6): p, q = h[i], h[i + 1]; o = lambda x: (x[0], x[1] + sg * 0.5, x[2] + 0.3); m.rod(o(p), o(q), 0.95, 1.3, wh, False)
+            z = at(ZS, u); t = at(UP, u) if sg > 0 else at(DN, u); r = c + sg * 4; L = abs(t - r); m.rod((u, r - sg * 0.6, z - 0.9), (u, t, z + 0.76 * L - 0.3), (0.95, 0.7), (2.6, 0.7), wh)
+        m.rod((P[0], c + sg * 4, at(ZS, P[0])), (P[0] + 0.1, c + sg * 4, at(ZS, P[0])), 1.4, 1.4, wh)
+        for a, b in zip(P, P[1:]): m.rod((a, c + sg * 4, at(ZS, a) - 0.2), (b, c + sg * 4, at(ZS, b) - 0.2), 1.5, 1.8, wh, False)
+    for i, (a, b) in enumerate(zip(P, P[1:])): m.face([(a, c - 3.6, at(ZS, a) - 0.6), (b, c - 3.6, at(ZS, b) - 0.6), (b, c + 3.6, at(ZS, b) - 0.6), (a, c + 3.6, at(ZS, a) - 0.6)], sky if i % 2 else gl)
+    for u in (P[0], P[-1]): h = [hull(u, 1), hull(u, -1)]; m.face([*h[0], *h[1][::-1]], gl)
+    m.foot.append(ccw([(u, c + half(u)) for u in P] + [(u, c - half(u)) for u in P[::-1]]))
+    m.best((0.35, 1), (0, c + 4), 118, 64)
+
+
+@nyc('Brooklyn Bridge', -73.996286, 40.705675, -46.8)                                                         # u runs from Manhattan to Brooklyn, 0 is mid-river; heights over the water
+def bbridge(m):
+    st, sh, dk, steel, cab, road = (212, 190, 160), (188, 166, 136), (150, 134, 114), (184, 156, 128), (206, 200, 190), (120, 116, 112)
+    T, H, A = 243.2, 83.4, 284; V = (-12.9, -3.7, 3.7, 12.9)
+    def deck(u): a = abs(u); return 46 - 4 * (a / T) ** 2 if a <= T else 42 - 9 * (a - T) / A
+    def cable(u): a = abs(u); return 47.6 + 33.6 * (a / T) ** 2 if a <= T else 81.2 - 0.3584 * (a - T) + 0.00048 * (a - T) ** 2
+    for sg in (-1, 1):                                                                                         # the granite towers: two pointed arches over the roadways
+        t = sg * T; g = sbox(-20.6, 40, 20.6, 79).difference(unary_union([arched(s, 10.3, 41.8, 77.2, True) for s in (-8.6, 8.6)]))
+        m.box(t - 9, t + 9, -21.5, 21.5, 0, 24, st, sh); m.box(t - 8.4, t + 8.4, -21, 21, 24, 40, st, sh); m.cut(g, t - 7.4, t + 7.4, st, sh, 'u'); m.foot.append(rect(t - 9, t + 9, -21.5, 21.5))
+        for v in (-20, 0, 20): m.box(t - 9, t + 9, v - 2.2, v + 2.2, 24, 74, st, sh)                              # the buttresses
+        m.box(t - 8, t + 8, -21.4, 21.4, 77.6, 79.2, sh); m.box(t - 8.8, t + 8.8, -22, 22, 79.2, H, st, (200, 184, 160)); m.box(t - 9.4, t + 9.4, -22.6, 22.6, 81, 82, sh); m.cornice(rect(t - 9, t + 9, -21.5, 21.5), 23.4, 1.2, 0.5, sh)
+        m.box(t - 0.15, t + 0.15, -0.15, 0.15, H, 92, cab); m.box(t, t + 5, -0.1, 0.1, 88.4, 91.4, (196, 60, 60))
+    E = [-T - A + (2 * T + 2 * A) * k / 64 for k in range(65)]
+    for a, b in zip(E, E[1:]):
+        za, zb = deck(a), deck(b)
+        for v0, v1, d0, d1, c in ((-13.1, 13.1, -1.4, 0, road), (-2.6, 2.6, 2.6, 3.2, (176, 142, 104))):               # the roadway, and the boardwalk raised over its middle
+            m.loft([(a, v0), (b, v0), (b, v1), (a, v1)], lambda p: deck(p[0]) + d0, [(a, v0), (b, v0), (b, v1), (a, v1)], lambda p: deck(p[0]) + d1, c)
+            m.face([(a, v0, za + d1), (b, v0, zb + d1), (b, v1, zb + d1), (a, v1, za + d1)], c); m.face([(a, v0, za + d0), (b, v0, zb + d0), (b, v1, zb + d0), (a, v1, za + d0)], dk)
+        for v in V:                                                                                             # the stiffening trusses
+            m.rod((a, v, za + 4.6), (b, v, zb + 4.6), 0.7, 0.7, steel, False); m.rod((a, v, za - 1), (b, v, zb - 1), 0.7, 0.9, steel, False); m.rod((a, v, za), (a, v, za + 4.6), 0.5, 0.5, steel, False)
+            if abs(v) > 5: m.rod((a, v, za), (b, v, zb + 4.6), 0.4, 0.4, steel, False); m.rod((a, v, za + 4.6), (b, v, zb), 0.4, 0.4, steel, False)
+    C = [T * k / 14 for k in range(-14, 15)]; D = [T + 150 * k / 7 for k in range(8)]
+    for v in V:
+        for L in (C, D, [-x for x in D]):
+            for a, b in zip(L, L[1:]): m.rod((a, v, cable(a)), (b, v, cable(b)), 1.1, 1.1, cab, False)
+        if abs(v) < 5: continue
+        for k in range(-26, 27):                                                                               # the hangers, and the stays that fan out from the towers across them
+            u = 9 * k
+            if cable(u) > deck(u) + 5: m.rod((u, v, deck(u) + 4), (u, v, cable(u)), 0.32, 0.32, cab, False)
+        for sg in (-1, 1):
+            for k in range(1, 13): u = sg * (T + 9 * k + 4); m.rod((u, v, deck(u) + 4), (u, v, max(cable(u), deck(u) + 4.5)), 0.32, 0.32, cab, False)
+            for k in range(2, 11): [m.rod((sg * T, v, 79.6), (sg * T + d * 12 * k, v, deck(sg * T + d * 12 * k) + 4.4), 0.32, 0.32, cab, False) for d in (-1, 1)]
+    for sg in (-1, 1): t = sg * (T + A); m.box(min(t, t + sg * 22), max(t, t + sg * 22), -18, 18, 0, 32, st, road)      # the anchorages
+    m.foot.append(rect(-T, T, -13, 13)); m.best((0.72, -1), (40, 0), 520, 68)
+
+
+@nyc('The Dakota', -73.97603, 40.77655, -29)                                                                  # u runs to Central Park West (u = 10), 72nd Street is at v = -15
+def dakota(m):
+    br, tr, rf, win, cop = (216, 188, 134), (160, 128, 96), (104, 102, 106), (78, 78, 86), (118, 122, 122)
+    G = 1.5; e, t, u0, u1, v0, v1 = 32, 39.5, -53, 10, -15, 51; o, y = rect(u0, u1, v0, v1), rect(-25.5, -18, 5, 28)
+    m.foot.append(ccw(o)); m.loft(ccw(o), 0, ccw(o), e, br); m.loft(ccw(y), 0, ccw(y), t, br)
+    i = rect(u0 + 4.5, u1 - 4.5, v0 + 4.5, v1 - 4.5); m.loft(ccw(o), e, ccw(i), t, rf); m.cap(ccw(i), t, cop, [ccw(y)]); m.cap(ccw(y), 3, (170, 164, 154))
+    for z, h, d in ((4.6, 0.6, 0.4), (9.6, 0.5, 0.35), (22.4, 0.5, 0.35), (30.9, 1.1, 1)): m.cornice(o, z, h, d, tr)
+    m.allround(o, (0.8,), 1.8, 3.2, 4.1, win, margin=3); m.allround(o, (5.6,), 1.7, 3.2, 4.1, win, margin=3, arched=True); m.allround(o, (10.8, 14.8, 18.8, 23.4, 27.2), 1.4, 2.6, 4.1, win, margin=3)
+    def gab(p, q, s, w, z, back, out=0.5, rows=((33, 3), (36.8, 2), (40.4, 1))):                                  # a tall gable flush with the wall, its slate roof running back to the ridge
+        d, f = m._on(p, q); k = w / 2
+        m.face([f(s - k, 0, out), f(s + k, 0, out), f(s + k, e, out), f(s - k, e, out)], br) if out > 0.6 else None
+        m.face([f(s - k, e - 1, out), f(s + k, e - 1, out), f(s + k, e + 1, out), f(s, z, out), f(s - k, e + 1, out)], br)
+        for sg in (-1, 1):
+            m.face([f(s + sg * k, e + 1, out), f(s, z, out), f(s, z - 0.4, -back), f(s + sg * k, e + 1, -back)], rf); m.face([f(s + sg * k, 0 if out > 0.6 else e - 1, out), f(s + sg * k, e + 1, out), f(s + sg * k, e + 1, -2), f(s + sg * k, 0 if out > 0.6 else e - 1, -2)], br)
+            m.face([f(s + sg * k, e + 1, out + 0.35), f(s, z + 0.5, out + 0.35), f(s, z - 0.7, out + 0.35), f(s + sg * (k - 0.9), e + 1, out + 0.35)], tr)
+        for zz, n in rows: [m.arch(p, q, s + (j - (n - 1) / 2) * 2.7, 1.4, zz, zz + 2.8, win, out + 0.4) for j in range(n)]
+        if out > 0.6: [m.windows(f(s - k, 0, out)[:2], f(s + k, 0, out)[:2], (zz,), 1.4, 2.6, 3.2, win, 1.2) for zz in (10.8, 14.8, 18.8, 23.4, 27.2)]
+        m.spire(*f(s, 0, out - 0.4)[:2], 0.5, z, z + 3, tr)
+    So, Ea, No, We = ((u0, v0), (u1, v0)), ((u1, v0), (u1, v1)), ((u1, v1), (u0, v1)), ((u0, v1), (u0, v0))
+    gab(*Ea, 8.5, 14, 45.5, 60); gab(*Ea, 57.5, 13, 44, 60); gab(*So, 32, 14, 44.5, 21); gab(*No, 31, 14, 43, 20, 3); gab(*We, 8.5, 13, 44.5, 3); gab(*We, 57.5, 13, 45, 3)
+    m.arch(*So, 32, 5.4, 0, 9, (52, 46, 44), 0.9); m.arch(*So, 32, 7, 0, 10, tr, 0.7)                               # the gateway on 72nd Street
+    m.box(-2, 10.6, 11, 23, e - 1, 36, br, rf); m.hip(-2.5, 11, 10.5, 23.5, 36, 47.5, rf, 5); m.windows((10.6, 11), (10.6, 23), (33,), 1.4, 2.4, 2.8, win, 1.5)     # the pavilion over the park
+    m.box(-14, -4, 13, 21, t, 44.8, br, rf); m.hip(-13, -5, 13, 21, 44.8, 48, rf, 3)
+    for u in (0, -43): m.rev(u, v0 - 0.4, [(0.5, 4.4, tr), (2.5, 8, br), (2.5, 34.4, tr), (2.9, 34.4, tr), (2.9, 35.2, rf), (2.2, 37.6, rf), (0.6, 39.4, rf), (0, 43, tr)], 12); [m.panel(p, q, 0.25, 1.05, z, z + 2.6, win, 0.12) for p, q in list(zip(disc(u, v0 - 0.4, 2.5, 12), disc(u, v0 - 0.4, 2.5, 12)[1:]))[5:] for z in (10.8, 14.8, 18.8, 23.4, 27.2, 31)]
+    for p, q, S in ((*So, (20, 45)), (*Ea, (21, 45)), (*No, (12, 20, 43, 52)), (*We, (22, 44))):                        # dormers in the slates
+        d, f = m._on(p, q)
+        for s in S: a, b, c2 = f(s - 1.2, e + 1, -0.4), f(s + 1.2, e + 1, -0.4), f(s, 38.6, -0.4); g, h = f(s + 1.2, 36.4, -0.4), f(s - 1.2, 36.4, -0.4); m.face([a, b, g, c2, h], br); m.panel(p, q, s - 0.65, s + 0.65, e + 1.6, 36, win, -0.1); k = f(s, 38.6, -4); m.face([h, c2, k], rf); m.face([g, c2, k], rf); m.face([a, h, f(s - 1.2, 36.4, -3)], br); m.face([b, g, f(s + 1.2, 36.4, -3)], br)
+    for u, v in ((-41, 41), (-27, 46), (-11, 40), (-7, 41), (-4, -6), (4, -6), (-41, 1), (-34, -9), (-12, -9), (-24, -6)): m.box(u - 0.8, u + 0.8, v - 1.4, v + 1.4, t - 2, 46.4, tr)     # the chimneys
+    m.best((0.75, -1), (-16, 12), 88, 66)
 
 
 # ------------------------------------------------------------------ New Jersey

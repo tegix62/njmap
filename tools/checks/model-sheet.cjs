@@ -1,6 +1,6 @@
 // Contact sheets of the 3D landmark models, shaded like the map draws them (js/meshes.js), to judge shapes by eye.
-//   python3 -m http.server 8077 &   then   OUT=frames node tools/checks/model-sheet.cjs [nyc|nj|"Name,Name"]
-// One name gives four views of it; more give one tile each. AZ / EL (degrees) turn the camera, AZ measured clockwise from south;
+//   python3 -m http.server 8077 &   then   OUT=frames node tools/checks/model-sheet.cjs [nyc|nj|anon|"Name,Name"]
+// (anon: the unnamed tall ones.) One name gives four views of it; more give one tile each. AZ / EL (degrees) turn the camera, AZ measured clockwise from south;
 // ZOOM and AIM (east,north,up in metres) look closer; EYE (the same), AIM and FOV stand somewhere: to hold a model against a photograph.
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
       return { n, pos: Float32Array.from(pos), col: Float32Array.from(col), idx: Uint32Array.from(idx) };
     };
     const njs = () => nj.map((l) => meshed.find((m) => m.n === l.n) || flat(l.n));
-    let list = what === 'nyc' ? nyc : what === 'nj' ? njs() : what.split(',').map((s) => s.trim()).map((s) => nyc.find((m) => m.n === s) || meshed.find((m) => m.n === s) || flat(s));
+    let list = what === 'nyc' ? nyc : what === 'anon' ? lm.t.filter((t) => t.n.startsWith('Tower -')).map(mk) : what === 'nj' ? njs() : what.split(',').map((s) => s.trim()).map((s) => nyc.find((m) => m.n === s) || meshed.find((m) => m.n === s) || flat(s));
     let views = list.map((m) => [m, az, el]);
     if (list.length === 1 && !eye) views = [[list[0], az, el], [list[0], az + 180, el], [list[0], az - 90, 14], [list[0], 0, 80]];
     const cols = views.length === 1 ? 1 : views.length <= 4 ? 2 : views.length <= 9 ? 3 : 5, W = Math.floor(1500 / cols), H = views.length <= 4 ? 540 : Math.round(W * 0.8);

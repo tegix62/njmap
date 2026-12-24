@@ -796,6 +796,13 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
 - **Next in line**: Carnegie Hall, MoMA, Natural History Museum, Frick, Port Authority, Waldorf Astoria; in New Jersey the Goldman Sachs tower, 99 Hudson, National Newark Building,
   Liberty Science Center, Great Auditorium, NJPAC, Hudson County Courthouse, Lambert Castle, Hinchliffe and Yogi Berra stadiums, American Dream, then the malls and campuses.
 
+- **Clean-up**: `tools/clean_meshes.py` takes neighbours' walls out of the surveyed meshes (33 had some, 25 of them nameless background towers; Central Park Tower had fins 23 m off it). Run it after either extract script. `tools/checks/mesh_strays.py` lists loose pieces and missing roofs; a neighbour's wall that touches the building only shows on the contact sheets (`model-sheet.cjs nyc` and `anon`).
+- **New by hand**: Natural History Museum and The Dakota (rebuilt), The Met, Brooklyn Bridge, Oculus, Washington Square Arch, Cathedral of St. John the Divine. These five, Stock Exchange and Federal Hall are now in the quiz (51 in all).
+- **Two LiDAR flights**: `NY_NewYorkCity` is from 2013-14 (the Oculus was half built, with cranes over it); `noaa:9306` in `tools/lidar_heightmap.py` is the city's 2017 one. They agree to 0.1 m.
+- **Guesses in these**: the museum's Gilder Center (2023, newer than both flights: outline from Sentinel-2, height 28 m and windows assumed); its inner courts' walls; the Met's back and side walls; the Oculus rib count and its lower walls (its photo is of the inside); the cathedral's side windows.
+- **Still plain blocks**: Carnegie Hall, MoMA, Macy's (a gap at one corner), Port Authority, Bloomingdale's, Frick, Morgan Library, Cooper Union, Koch Theater, Geffen Hall, Gracie Mansion, Waldorf Astoria.
+- In the game a landmark's neighbourhood fence is 3 m high (55 m hid the low ones), and see-through neighbours no longer show their insides.
+
 ## Miniature landmarks (2026-11-28)
 
 From a phone test: in the Manhattan drive games the famous towers were unrecognisable, because everything above 60 m is squashed to

@@ -65,6 +65,13 @@ LM = [
     ('Javits Center', 1986, 'the glass-box convention center on the Hudson', '11th Ave & 36th St', 'Hudson Yards'),
     ("Macy's Herald Square", 1902, 'the flagship store, billed as the largest in the world', 'Broadway & 34th St', 'Herald Square'),
     ('United Nations', 1952, 'the green-glass Secretariat slab on the East River', '1st Ave & 46th St', 'Turtle Bay'),
+    ('The Met', 1902, "the Metropolitan Museum of Art: the Great Hall's three arches and the big steps", '5th Ave & 82nd St', 'Upper East Side'),
+    ('Brooklyn Bridge', 1883, 'two granite towers with pointed arches, the longest span in the world when it opened', 'Centre St & Park Row, over the East River', 'Civic Center'),
+    ('Oculus', 2016, "Santiago Calatrava's white-ribbed transit hall at the World Trade Center, like a bird taking off", 'Church St & Fulton St', 'Financial District'),
+    ('Washington Square Arch', 1895, "Stanford White's marble arch, a hundred years after Washington became president", '5th Ave & Washington Square North', 'Greenwich Village'),
+    ('Cathedral of St. John the Divine', 1899, 'the giant Episcopal cathedral begun in 1892 and still unfinished', 'Amsterdam Ave & 112th St', 'Morningside Heights'),
+    ('Stock Exchange', 1903, 'the marble temple front of the NYSE, six Corinthian columns under a pediment', 'Broad St & Wall St', 'Financial District'),
+    ('Federal Hall', 1842, 'a Greek temple of a custom house, where Washington was sworn in on this spot in 1789', 'Wall St & Nassau St', 'Financial District'),
 ]
 
 

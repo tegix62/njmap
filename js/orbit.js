@@ -716,6 +716,7 @@ export function initOrbit(ctx) {
     if (m && !cfg) {
       map.getSource('orb-hood').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: m.geom }, { type: 'Feature', properties: { name: m.mapLabel || m.n }, geometry: { type: 'Point', coordinates: m.pt } }] });
       map.getSource('orb-wall').setData({ type: 'FeatureCollection', features: wallFeatures(m.geom) });
+      map.setPaintProperty('orb-hood-wall', 'fill-extrusion-height', t.k === 'lm' ? 3 : 55);   // (a landmark is low: a tall fence would hide its front)
     } else {
       map.getSource('orb-hood').setData({ type: 'FeatureCollection', features: [] });
       map.getSource('orb-wall').setData({ type: 'FeatureCollection', features: [] });
