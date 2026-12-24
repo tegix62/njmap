@@ -1,0 +1,221 @@
+"""A small kit for modelling a landmark by hand, in metres, and packing it as the mesh js/meshes.js draws.
+
+A Model has a place (lon, lat), and an angle: its own u axis, in degrees anticlockwise from east, so walls run along u and v whatever way
+the building faces. Colours belong to faces; the renderer shades them flat. Details on a wall (windows, arches) are panels standing OFF metres
+proud of it, enough for a phone's depth buffer.   Needs: pip install numpy shapely mapbox-earcut
+"""
+import base64, math
+import numpy as np
+import mapbox_earcut as earcut
+from shapely.geometry import Polygon, Point
+from shapely.ops import unary_union
+
+OFF = 0.3
+
+
+def ccw(ring):
+    a = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:] + ring[:1]))
+    return list(ring) if a > 0 else list(ring)[::-1]
+
+
+def rect(u0, u1, v0, v1): return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+
+
+def disc(cu, cv, r, n=24, turn=0.0):
+    return [(cu + r * math.cos(2 * math.pi * (k + turn) / n), cv + r * math.sin(2 * math.pi * (k + turn) / n)) for k in range(n)]
+
+
+def chamfer(u0, u1, v0, v1, c): return [(u0 + c, v0), (u1 - c, v0), (u1, v0 + c), (u1, v1 - c), (u1 - c, v1), (u0 + c, v1), (u0, v1 - c), (u0, v0 + c)]
+
+
+def squircle(a, b, p, n=96, cu=0, cv=0):
+    """A rounded rectangle (superellipse): half sizes a and b, squarer as p grows."""
+    out = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        c, s = math.cos(t), math.sin(t)
+        r = (abs(c / a) ** p + abs(s / b) ** p) ** (-1 / p)
+        out.append((cu + r * c, cv + r * s))
+    return out
+
+
+class Model:
+    def __init__(self, name, lon, lat, ang=0.0, at=(0.0, 0.0)):
+        self.n, self.lon, self.lat, self.at = name, lon, lat, at
+        self.c, self.s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        self.v, self.vi, self.cols, self.tri, self.foot = [], {}, [], [], []
+
+    def uv(self, x, y):
+        """Metres east and north of the place -> this model's u, v."""
+        x, y = x - self.at[0], y - self.at[1]
+        return (x * self.c + y * self.s, -x * self.s + y * self.c)
+
+    # -- faces
+    def _id(self, p, col):
+        x = self.at[0] + p[0] * self.c - p[1] * self.s
+        y = self.at[1] + p[0] * self.s + p[1] * self.c
+        k = (round(x * 10), round(y * 10), round(p[2] * 10), tuple(col))
+        if k not in self.vi:
+            self.vi[k] = len(self.v)
+            self.v.append(k[:3]); self.cols.append(k[3])
+        return self.vi[k]
+
+    def face(self, pts, col):
+        """A flat or nearly flat convex face."""
+        ids = [self._id(p, col) for p in pts]
+        for i in range(1, len(ids) - 1):
+            t = (ids[0], ids[i], ids[i + 1])
+            if len(set(t)) == 3:
+                self.tri.append(t)
+
+    def cap(self, ring, z, col, holes=()):
+        rings = [list(ring)] + [list(h) for h in holes]
+        pts = [p for r in rings for p in r]
+        idx = earcut.triangulate_float64(np.array(pts, float), np.array(np.cumsum([len(r) for r in rings]), np.uint32))
+        for k in range(0, len(idx), 3):
+            self.face([(*pts[i], z) for i in idx[k:k + 3]], col)
+
+    def loft(self, r0, z0, r1, z1, col):
+        """The skin between two rings with the same number of points. col can be a function of the segment number, z0 / z1 of the point."""
+        n = len(r0)
+        f = lambda z, p: z(p) if callable(z) else z
+        for i in range(n):
+            j = (i + 1) % n
+            self.face([(*r0[i], f(z0, r0[i])), (*r0[j], f(z0, r0[j])), (*r1[j], f(z1, r1[j])), (*r1[i], f(z1, r1[i]))], col(i) if callable(col) else col)
+
+    # -- solids
+    def prism(self, ring, z0, z1, col, top=None):
+        ring = ccw(ring)
+        if z0 < 1: self.foot.append(ring)
+        self.loft(ring, z0, ring, z1, col)
+        if top is not False: self.cap(ring, z1, top or col)
+        return ring
+
+    def box(self, u0, u1, v0, v1, z0, z1, col, top=None): return self.prism(rect(u0, u1, v0, v1), z0, z1, col, top)
+
+    def parapet(self, ring, z, h, w, col, roof):
+        """A flat roof with a raised edge: ring's walls up to z + h, a rim w wide, the roof at z."""
+        ring = ccw(ring)
+        inner = Polygon(ring).buffer(-w, join_style=2)
+        self.loft(ring, z, ring, z + h, col)
+        for g in getattr(inner, 'geoms', [inner]):
+            q = ccw(list(g.exterior.coords)[:-1])
+            self.loft(q, z, q, z + h, col); self.cap(q, z, roof)
+            self.cap(ring, z + h, col, [q])
+
+    def cbox(self, u0, u1, v0, v1, z0, z1, col, slope, top, c=3.0, inset=5.0, drop=4.0):
+        """A glass box with cut corners and a sloping shoulder up to its roof (the Javits)."""
+        a, b = chamfer(u0, u1, v0, v1, c), chamfer(u0 + inset, u1 - inset, v0 + inset, v1 - inset, c * 0.6)
+        if z0 < 1: self.foot.append(a)
+        self.loft(a, z0, a, z1 - drop, col); self.loft(a, z1 - drop, b, z1, slope); self.cap(b, z1, top)
+
+    def rev(self, cu, cv, prof, n=24, turn=0.0):
+        """Turned on a lathe: prof is [(radius, z, colour of the skin up to the next one), ...]."""
+        for (r0, z0, col), (r1, z1, _) in zip(prof, prof[1:]):
+            self.loft(disc(cu, cv, max(r0, 0.01), n, turn), z0, disc(cu, cv, max(r1, 0.01), n, turn), z1, col)
+        if prof[-1][0] > 0.05: self.cap(disc(cu, cv, prof[-1][0], n, turn), prof[-1][1], prof[-1][2])
+        if prof[0][1] < 1: self.foot.append(disc(cu, cv, prof[0][0], n, turn))
+
+    def dome(self, cu, cv, r, z, h, col, n=24, steps=7, neck=0.0):
+        self.rev(cu, cv, [(r * math.cos(k / steps * math.pi / 2) if k < steps else neck, z + h * math.sin(k / steps * math.pi / 2), col) for k in range(steps + 1)], n)
+
+    def spire(self, cu, cv, r, z0, z1, col, n=4, turn=0.5): self.rev(cu, cv, [(r, z0, col), (0, z1, col)], n, turn)
+
+    def gable(self, u0, u1, v0, v1, z0, z1, roof, wall, along='u', eave=0.0):
+        """A pitched roof, its ridge along u or v, with its end walls."""
+        P = (lambda a, b, z: (a, b, z)) if along == 'u' else (lambda a, b, z: (b, a, z))
+        a0, a1, b0, b1 = (u0, u1, v0, v1) if along == 'u' else (v0, v1, u0, u1)
+        m = (b0 + b1) / 2
+        dz = (z1 - z0) / (m - b0) * eave
+        self.face([P(a0, b0 - eave, z0 - dz), P(a1, b0 - eave, z0 - dz), P(a1, m, z1), P(a0, m, z1)], roof)
+        self.face([P(a0, b1 + eave, z0 - dz), P(a1, b1 + eave, z0 - dz), P(a1, m, z1), P(a0, m, z1)], roof)
+        for a in (a0, a1): self.face([P(a, b0, z0), P(a, b1, z0), P(a, m, z1)], wall)
+
+    def hip(self, u0, u1, v0, v1, z0, z1, col, inset=None, top=None):
+        """A hipped or mansard roof: slopes in from every side by inset (default: to a ridge)."""
+        w = min(u1 - u0, v1 - v0) / 2
+        i = min(inset or w, w - 0.02)
+        a, b = rect(u0, u1, v0, v1), rect(u0 + i, u1 - i, v0 + i, v1 - i)
+        self.loft(a, z0, b, z1, col); self.cap(b, z1, top or col)
+
+    def vault(self, u0, u1, v0, v1, z0, z1, roof, wall, along='u', n=16, flat=1.0):
+        """A barrel roof (an arc through both eaves and the crown), its axis along u or v."""
+        P = (lambda a, b, z: (a, b, z)) if along == 'u' else (lambda a, b, z: (b, a, z))
+        a0, a1, b0, b1 = (u0, u1, v0, v1) if along == 'u' else (v0, v1, u0, u1)
+        w, h = (b1 - b0) / 2, z1 - z0
+        R = (w * w + h * h) / (2 * h); A = math.asin(min(1, w / R)) if h <= w else math.pi / 2
+        arc = [((b0 + b1) / 2 + R * math.sin(A * t), z1 - R + R * math.cos(A * t)) for t in np.linspace(-1, 1, n + 1)]
+        for (p, y), (q, z) in zip(arc, arc[1:]): self.face([P(a0, p, y), P(a1, p, y), P(a1, q, z), P(a0, q, z)], roof)
+        for a in (a0, a1): self.face([P(a, p, y) for p, y in arc], wall)
+
+    # -- things on a wall. A wall is p -> q with the outside on its right (a ccw ring's own direction)
+    def _on(self, p, q):
+        d = math.dist(p, q); e = ((q[0] - p[0]) / d, (q[1] - p[1]) / d); o = (e[1], -e[0])
+        return d, lambda s, z, off=OFF: (p[0] + e[0] * s + o[0] * off, p[1] + e[1] * s + o[1] * off, z)
+
+    def panel(self, p, q, s0, s1, z0, z1, col, off=OFF):
+        d, f = self._on(p, q); self.face([f(s0, z0, off), f(s1, z0, off), f(s1, z1, off), f(s0, z1, off)], col)
+
+    def arch(self, p, q, s, w, z0, z1, col, off=OFF, pointed=False, n=8):
+        """A round-headed (or pointed) opening, w wide, centred s along the wall, its head at z1."""
+        d, f = self._on(p, q); r = w / 2
+        if pointed: head = [(s + r, z1 - w), (s + r * 0.75, z1 - w * 0.5), (s, z1), (s - r * 0.75, z1 - w * 0.5), (s - r, z1 - w)]
+        else: head = [(s + r * math.cos(math.pi * k / n), z1 - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+        self.face([f(s - r, z0, off), f(s + r, z0, off)] + [f(a, b, off) for a, b in head], col)
+
+    def disc_on(self, p, q, s, z, r, col, off=OFF, n=16):
+        d, f = self._on(p, q); self.face([f(s + r * math.cos(2 * math.pi * k / n), z + r * math.sin(2 * math.pi * k / n), off) for k in range(n)], col)
+
+    def windows(self, p, q, zs, w, h, gap, col, margin=1.5, arched=False, off=OFF):
+        """Rows of windows along a wall: their sills at zs, about gap metres apart."""
+        d = math.dist(p, q); n = int((d - 2 * margin) // gap)
+        if n < 1: return
+        g = (d - 2 * margin) / n
+        for z in zs:
+            for k in range(n):
+                s = margin + g * (k + 0.5)
+                if arched: self.arch(p, q, s, w, z, z + h, col, off, n=5)
+                else: self.panel(p, q, s - w / 2, s + w / 2, z, z + h, col, off)
+
+    def allround(self, ring, *a, least=4.0, **k):
+        ring = ccw(ring)
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            if math.dist(p, q) >= least: self.windows(p, q, *a, **k)
+
+    def cornice(self, ring, z, h, out, col):
+        """A band that stands out from the wall."""
+        g = Polygon(ring).buffer(out, join_style=2); r = ccw(list(g.exterior.coords)[:-1]); q = ccw(ring)
+        self.loft(r, z, r, z + h, col)
+        for y in (z, z + h): self.cap(r, y, col, [q])
+
+    def column(self, cu, cv, r, z0, z1, col, n=8):
+        cap = min(1.0, (z1 - z0) * 0.08)
+        self.rev(cu, cv, [(r, z0, col), (r * 0.86, z1 - cap, col), (r * 1.3, z1 - cap, col), (r * 1.3, z1, col)], n, 0.5)
+
+    def pediment(self, p, q, z0, z1, depth, col, field, roof=None):
+        """A triangular gable standing depth metres out from the wall p -> q."""
+        d, f = self._on(p, q)
+        a, b, c = f(0, z0, depth), f(d, z0, depth), f(d / 2, z1, depth)
+        A, B, C = f(0, z0, 0), f(d, z0, 0), f(d / 2, z1, 0)
+        self.face([a, b, c], col); self.face([A, a, c, C], roof or col); self.face([b, B, C, c], roof or col); self.face([A, B, b, a], col)
+        k = 0.8
+        self.face([f(d * (1 - k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d * (1 + k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d / 2, z0 + (z1 - z0) * (0.1 + k), depth + OFF)], field)
+
+    # -- out
+    def skirt(self, depth=14.0, col=(150, 146, 138)):
+        """Foundations: the walls carried down below the ground, for a model that stands on sloping terrain."""
+        g = unary_union([Polygon(r).buffer(0.05) for r in self.foot]).simplify(0.2)
+        for q in getattr(g, 'geoms', [g]):
+            r = ccw(list(q.exterior.coords)[:-1]); self.loft(r, -depth, r, 0, col)
+
+    def pack(self):
+        assert len(self.v) < 65536, f'{self.n}: {len(self.v)} corners do not fit a 16-bit index'
+        V = np.array(self.v, np.int16)
+        g = unary_union([Polygon(r).buffer(0.6) for r in self.foot]).buffer(-0.6)
+        if g.geom_type != 'Polygon': g = g.buffer(6).buffer(-6)
+        if g.geom_type != 'Polygon': g = g.convex_hull
+        fp = [(self.at[0] + u * self.c - v * self.s, self.at[1] + u * self.s + v * self.c) for u, v in list(g.exterior.simplify(1).coords)[:-1]]
+        b64 = lambda a: base64.b64encode(a.tobytes()).decode()
+        return {'n': self.n, 'lon': self.lon, 'lat': self.lat, 'h': round(float(V[:, 2].max()) / 10, 1), 'tris': len(self.tri),
+                'fp': [int(round(c * 10)) for p in fp for c in p], 'src': 'model',
+                'p': b64(V.reshape(-1)), 'c': b64(np.array(self.cols, np.uint8).reshape(-1)), 'i': b64(np.array(self.tri, np.uint16).reshape(-1))}

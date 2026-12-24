@@ -3,7 +3,7 @@
 // Ten towers a round, four names to choose from. Hints cost a point (neighborhood, then height and year, then the corner it
 // stands on). The towers you miss come round more often. The shapes are the same ones Explore and the drive games stand up
 // (NYC's footprints and the surveyed towers); the base map's labels are hidden so nothing gives the name away.
-import { buildingFeatures, applySurveyTowers, applyParts, loadParts, loadSurveyTowers, groundFeatures, GROUND_PAINT } from './city3d.js';
+import { buildingFeatures, applySurveyTowers, applyParts, loadParts, loadSurveyTowers, groundFeatures, GROUND_PAINT, dropMeshed } from './city3d.js';
 import { createMeshLayer, meshInfo } from './meshes.js';
 import { choicesHtml, hintsHtml, whereHtml } from './ui.js';
 import { PAPER, TUNE } from './looks.config.js';
@@ -85,7 +85,7 @@ export function initOrbit(ctx) {
   let raf = 0;
   let city = null; // loaded once: { feats, cx, cy, list, pics }
   let loading = null;
-  const meshes = createMeshLayer(map); // the towers the survey has as real triangle meshes
+  const meshes = createMeshLayer(map, cfg ? ['data/nj-landmark-meshes.json'] : undefined); // the towers the survey has as real triangle meshes
   // the look (Default / Paper / PS1) is the app's, shared by every game: ctx.looks (js/looks.js). This game asks it to recolour the county
   // fills too (it does not colour them itself) and says it draws its own crisp labels, so PS1 can hide the map's text and render coarser.
   const looks = ctx.looks;
@@ -438,7 +438,9 @@ export function initOrbit(ctx) {
           fetch(cfg.city).then((r) => r.json()),
           fetch(cfg.geoms || 'data/nj-geoms.json').then((r) => r.json()).catch(() => ({})),   // (the outlines of the rivers, lakes and parks)
         ]);
-        const feats = applyParts(buildingFeatures(d, { o: d.o, s: d.s, g: d.g }));
+        const drawn = new Set(list.map((x) => x.n));
+        const meshList = meshInfo(canMesh ? await meshes.data() : null).filter((m) => drawn.has(m.n));   // (a landmark modelled as a mesh: its own block goes)
+        const feats = applyParts(dropMeshed(buildingFeatures(d, { o: d.o, s: d.s, g: d.g }), meshList));
         const cx = feats.map((f) => {
           const r = f.geometry.coordinates[0];
           let x = 0, y = 0;
@@ -793,10 +795,12 @@ export function initOrbit(ctx) {
     const free = Math.max(120, winH - pad.top - pad.bottom);
     const mpp0 = 78271.5 * Math.cos((t.p[1] * Math.PI) / 180);
     const sinP = Math.sin((PITCH * Math.PI) / 180);
-    const hh = t.k === 'lm' ? Math.max(t.h, cfg ? 40 : 85) : t.h; // a landmark is low: frame it as if it stood a little taller
-    let zoom = Math.max(14.4, Math.min(cfg ? 17.4 : 16.9, Math.log2((mpp0 * 0.86 * free) / (1.15 * sinP * hh))));
+    const mesh = (meshes.ok && t.k === 'lm' && meshes.towers.find((x) => x.n === t.n && x.model)) || null; // a modelled landmark: framed by what is really drawn
+    const hh = mesh ? Math.max(mesh.h, 40) : t.k === 'lm' ? Math.max(t.h, cfg ? 40 : 85) : t.h; // a landmark is low: frame it as if it stood a little taller
+    let zoom = Math.max(14.4, Math.min(cfg || mesh ? 17.4 : 16.9, Math.log2((mpp0 * 0.86 * free) / (1.15 * sinP * hh))));
     // a wide one (a stadium, a mall) must fit across the screen too: its width, with a margin for the turn
-    if (t.w) zoom = Math.min(zoom, Math.max(14.2, Math.log2((0.8 * (map.getContainer().clientWidth || 400) * mpp0) / (t.w * 1.45))));
+    const wide = t.w || (mesh ? Math.min(mesh.w * (mesh.h > 100 ? 0.55 : 1), 340) : 0);
+    if (wide) zoom = Math.min(zoom, Math.max(14.2, Math.log2((0.8 * (map.getContainer().clientWidth || 400) * mpp0) / (wide * 1.45))));
     const pxTall = (1.15 * sinP * hh * Math.pow(2, zoom)) / mpp0;
     const baseY = pad.top + free / 2 + pxTall / 2;
     let top = Math.max(pad.top, 2 * baseY - (winH - pad.bottom));
@@ -944,7 +948,7 @@ export function initOrbit(ctx) {
     if (!run) return;
     run.loading = false;
     layers();
-    if (canMesh && !cfg) {
+    if (canMesh) {
       await meshes.load(map.getStyle().layers.find((l) => l.type === 'symbol')?.id);
       const quiz = new Set(city.list.map((x) => x.n));
       for (const t of meshes.towers) t.hidden = !quiz.has(t.n);

@@ -185,6 +185,22 @@ export function applySurveyTowers(feats, towers, meshes = []) {
   return feats.filter((_, i) => !drop.has(i)).concat(add);
 }
 
+/** New Jersey's landmarks: leave out the flagged block (lm) of each one that a mesh draws (js/meshes.js meshInfo), the nearest to it. */
+export function dropMeshed(feats, meshes) {
+  const drop = new Set();
+  for (const m of meshes) {
+    let best = -1, bd = 200;
+    feats.forEach((f, i) => {
+      if (f.properties.lm !== 1) return;
+      const r = f.geometry.coordinates[0], c = ringCentre(r);
+      const d = inRing([m.lon, m.lat], r) ? 0 : mDist(c, [m.lon, m.lat]);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best >= 0) drop.add(best);
+  }
+  return feats.filter((_, i) => !drop.has(i));
+}
+
 /** The street surfaces, sidewalks and parks of a data/ground-*.json (tools/extract_ground.py) as polygon features with k = road | walk | park. */
 export function groundFeatures(d) {
   const feats = [];

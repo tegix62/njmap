@@ -774,6 +774,25 @@ One tree from seed to old age and death, as a fast time-lapse with the seasons t
 - Check: `tools/checks/ui-trees-waves.cjs`.
 - **Wave 3, "Into the woods"** (opens once wave 2 is known): black gum, chestnut oak, black birch, American hornbeam, American persimmon, sweetbay magnolia, basswood and black oak. Each has 6 or 7 photos checked by eye, 80+ pool photos with 40 winter, fall and summer photos (fewer for sweetbay and black birch), bark picks (black birch 15, chestnut oak 13, hornbeam 13, persimmon 11, black gum 10, black oak 9, basswood 6, sweetbay 1), group tells, bark and fall lines, and identifying lines. Chestnut oak goes with the oaks, but the key finds it under "no lobes", where its leaf puts it. Only sweetbay has a traced leaf; the other cut-outs leaked into the background. Check: `tools/checks/ui-trees-wave3.cjs`.
 
+## Landmarks modelled by hand (2026-12-24)
+
+23 landmarks were rebuilt as hand-made meshes, because the traced ones did not read as the buildings. Manhattan: Javits, Stock Exchange, Federal Hall,
+Radio City, Guggenheim, United Nations, Plaza Hotel. New Jersey: MetLife Stadium, Red Bull Arena, Prudential Center, the Newark cathedral, the State House,
+Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, Newark Penn Station, High Point and the four lighthouses.
+
+- **How** (`tools/model_landmarks.py`, one function a building, on the small kit in `tools/modelkit.py`): the footprint is the building's own, heights and roof
+  lines are read off a LiDAR height map, the facade is set out from its photo. LiDAR is the tape measure, not the shape. Window counts and ornament are simplified.
+- **Height maps** (`tools/lidar_heightmap.py`): `USGS_Lidar_Point_Cloud_NJ_SdL5_2014_LAS_2015` covers Newark, Harrison, the Meadowlands and New Brunswick,
+  `NY_NewYorkCity` covers Hoboken, and `USGS_LPC_DE_DelawareValley_HD_2015_LAS_2017` covers Trenton and Princeton, all on the public `usgs-lidar-public` bucket. (The notes
+  below that say north-east Jersey has no open LiDAR are out of date.) Two tops are published figures, as the LiDAR misses a thin spire: the cathedral's fleche (260 ft) and Hoboken's clock tower (about 225 ft; sources differ).
+- **What was wrong before**: the Stock Exchange was two slivers, Radio City was the hollow shell of the office tower in front of it with no auditorium, the Plaza had holes, the UN was only the Secretariat.
+- **New Jersey now draws meshes** (`data/nj-landmark-meshes.json`): `js/meshes.js` stands them on the terrain, on the highest ground under them, with foundations below; the landmark's
+  flagged block is dropped (`dropMeshed` in `js/city3d.js`). Without WebGL2 the stacked parts are drawn as before. In both regions a modelled landmark is framed by its real width.
+- **Order**: `tools/extract_meshes.py` and `tools/lidar_mesh.py` write the same `data/landmark-meshes.json`: run `model_landmarks.py` after them.
+- **Look at them**: `node tools/checks/model-sheet.cjs nyc|nj|"Name,Name"` (contact sheets), `node tools/checks/ui-models.cjs` (in the game).
+- **Next in line**: Carnegie Hall, MoMA, Natural History Museum, Frick, Port Authority, Waldorf Astoria; in New Jersey the Goldman Sachs tower, 99 Hudson, National Newark Building,
+  Liberty Science Center, Great Auditorium, NJPAC, Hudson County Courthouse, Lambert Castle, Hinchliffe and Yogi Berra stadiums, American Dream, then the malls and campuses.
+
 ## Miniature landmarks (2026-11-28)
 
 From a phone test: in the Manhattan drive games the famous towers were unrecognisable, because everything above 60 m is squashed to

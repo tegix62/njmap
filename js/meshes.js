@@ -19,18 +19,20 @@ void main() {
   v_col = a_col;
   gl_Position = u_matrix * vec4(p, 1.0);
 }`;
-const FS = `#version 300 es
+export const FS = `#version 300 es
 precision mediump float;
 in vec3 v_col;
 in vec3 v_pos;
 uniform float u_alpha;
 uniform float u_mute;
+uniform float u_gain; // the hand-made models carry their real colours: shown a little brighter than the survey's
 uniform vec3 u_pat; // wall pattern: x kind (0 none, 1 diagrid), y metres across, z metres up
 out vec4 o;
 void main() {
   vec3 n = normalize(cross(dFdx(v_pos), dFdy(v_pos)));
   float l = 0.5 + 0.5 * abs(dot(n, normalize(vec3(-0.45, -0.55, 0.7)))); // flat shading, brighter on roofs and the sunny sides
   l *= 0.82 + 0.18 * clamp(v_pos.z / 300.0, 0.0, 1.0);                   // a little lighter towards the top
+  l *= u_gain;
   vec3 c = v_col * l;
   if (u_pat.x > 0.5 && abs(n.z) < 0.5 && v_pos.z > 6.0) {        // facade patterns, on walls only
     vec2 t = normalize(vec2(-n.y, n.x));
@@ -61,12 +63,20 @@ void main() {
       c *= 1.0 + 0.12 * step(0.3, fract(v)) * step(0.14, fract(u)); // the glass a little lighter
     }
   }
+  if (u_pat.x > 5.5 && v_col.b > v_col.r + 0.1 && n.z * n.z < 0.8) { // 6: a curtain wall, its frame drawn on whatever is glass (the Javits)
+    float s = dot(v_pos.xy, normalize(vec2(-n.y, n.x)));
+    float u = s / u_pat.y, v = v_pos.z / u_pat.z;
+    float du = 0.5 - abs(fract(u) - 0.5), dv = 0.5 - abs(fract(v) - 0.5);
+    float fu = fwidth(u), fv = fwidth(v);
+    float k = max((1.0 - smoothstep(0.05, 0.05 + fu, du)) * (1.0 - smoothstep(0.3, 0.7, fu)), (1.0 - smoothstep(0.05, 0.05 + fv, dv)) * (1.0 - smoothstep(0.3, 0.7, fv)));
+    c = mix(c * (0.92 + 0.16 * fract(sin(dot(floor(vec2(u, v)), vec2(12.9, 78.2))) * 437.5)), vec3(0.74, 0.82, 0.82) * l, 0.6 * k); // (no two panes reflect quite the same sky)
+  }
   c = mix(c, vec3(0.66, 0.71, 0.76) * l, u_mute);
   o = vec4(c, u_alpha);
 }`;
 
 // facades drawn with a pattern in the shader (no geometry for it in the survey): name -> [kind, metres across, metres up]
-const PATTERN = {
+export const PATTERN = {
   'Hearst Tower': [1, 11, 16.5],
   '53 West 53rd': [5, 18, 34],
   '30 Rockefeller Plaza': [2, 2.6, 0.24],
@@ -74,8 +84,10 @@ const PATTERN = {
   'Chanin Building': [2, 2.2, 0.2],
   '432 Park Avenue': [3, 4.6, 0],
   'Seagram Building': [4, 1.7, 4.1],
+  'Javits Center': [6, 5, 5],
 };
 const NOPAT = [0, 1, 1];
+export const MODEL_GAIN = 1.22;
 const b64 = (s) => {
   const bin = atob(s);
   const a = new Uint8Array(bin.length);
@@ -96,7 +108,8 @@ export function meshInfo(md) {
     : [];
 }
 
-export function createMeshLayer(map) {
+/** `files`: the mesh files to draw (default: Manhattan's towers and landmarks). */
+export function createMeshLayer(map, files = ['data/tower-meshes.json', 'data/landmark-meshes.json']) {
   const api = {
     ok: false, // set once the layer is in the map and WebGL2 is there
     id: 'tower-meshes',
@@ -143,7 +156,7 @@ export function createMeshLayer(map) {
       loc = {
         pos: gl.getAttribLocation(prog, 'a_pos'), col: gl.getAttribLocation(prog, 'a_col'),
         matrix: gl.getUniformLocation(prog, 'u_matrix'), sq: gl.getUniformLocation(prog, 'u_sq'),
-        pat: gl.getUniformLocation(prog, 'u_pat'), alpha: gl.getUniformLocation(prog, 'u_alpha'), mute: gl.getUniformLocation(prog, 'u_mute'),
+        pat: gl.getUniformLocation(prog, 'u_pat'), alpha: gl.getUniformLocation(prog, 'u_alpha'), mute: gl.getUniformLocation(prog, 'u_mute'), gain: gl.getUniformLocation(prog, 'u_gain'),
       };
       api.ok = true;
       for (const t of api.towers) upload(t);
@@ -163,9 +176,12 @@ export function createMeshLayer(map) {
         if (t.hidden || !t.vao || t.alpha <= 0) continue;
         const mc = t.merc;
         const s = mc.s;
-        const model = new Float64Array([s, 0, 0, 0, 0, -s, 0, 0, 0, 0, s, 0, mc.x, mc.y, mc.z, 1]);
+        // over relief (New Jersey's landmark game) it stands on the highest ground under it, its foundations reaching down the slope
+        const lift = map.terrain ? Math.max(...(t.mute > 0 ? t.under.slice(0, 1) : t.under).map((p) => map.queryTerrainElevation(p) || 0)) : 0;
+        const model = new Float64Array([s, 0, 0, 0, 0, -s, 0, 0, 0, 0, s, 0, mc.x, mc.y, mc.z + lift * s, 1]);
         gl.uniformMatrix4fv(loc.matrix, false, new Float32Array(mul(main, model)));
         gl.uniform3fv(loc.pat, PATTERN[t.n] || NOPAT);
+        gl.uniform1f(loc.gain, t.gain);
         gl.uniform1f(loc.alpha, t.alpha);
         gl.uniform1f(loc.mute, t.mute);
         gl.depthMask(t.alpha >= 1);
@@ -206,18 +222,17 @@ export function createMeshLayer(map) {
 
   let dataPromise = null;
   /** The mesh file, once (null if it can't be had). */
-  api.data = () => (dataPromise = dataPromise || Promise.all([
-    fetch('data/tower-meshes.json').then((r) => r.json()).catch(() => null),
-    fetch('data/landmark-meshes.json').then((r) => r.json()).catch(() => null), // the other landmark buildings (tools/extract_meshes.py, REGISTRY)
-  ]).then(([a, b]) => (a ? { v: 2, t: [...a.t, ...(b ? b.t : [])] } : null)));
+  api.data = () => (dataPromise = dataPromise || Promise.all(files.map((f) => fetch(f).then((r) => r.json()).catch(() => null)))
+    .then((ds) => (ds[0] ? { v: 2, t: ds.flatMap((d) => (d ? d.t : [])) } : null)));
   /** Put the layer in the map (below `beforeId`). Resolves to the list of tower names that have a mesh. */
   api.load = async (beforeId) => {
     if (api.towers.length) return api.names();
     const data = await api.data();
     if (!data) return [];
     for (const t of data.t) {
+      const under = [[t.lon, t.lat], ...((meshInfo({ t: [t] })[0].ring || []).filter((_, i, a) => i % Math.ceil(a.length / 12) === 0))];
       const mc = window.maplibregl.MercatorCoordinate.fromLngLat([t.lon, t.lat], 0);
-      api.towers.push({ n: t.n, lon: t.lon, lat: t.lat, h: t.h, alpha: 1, mute: 0, hidden: false, merc: { x: mc.x, y: mc.y, z: mc.z, s: mc.meterInMercatorCoordinateUnits() }, raw: { p: b64(t.p), c: b64(t.c), i: b64(t.i) } });
+      api.towers.push({ n: t.n, lon: t.lon, lat: t.lat, h: t.h, gain: t.src === 'model' ? MODEL_GAIN : 1, alpha: 1, mute: 0, hidden: false, under, model: t.src === 'model', w: 2 * Math.max(0, ...under.map((p) => Math.hypot((p[0] - t.lon) * 84200, (p[1] - t.lat) * 111000))), merc: { x: mc.x, y: mc.y, z: mc.z, s: mc.meterInMercatorCoordinateUnits() }, raw: { p: b64(t.p), c: b64(t.c), i: b64(t.i) } });
     }
     if (!map.getLayer(api.id)) map.addLayer(layer, beforeId);
     return api.names();

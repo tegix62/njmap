@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""A LiDAR height map round a New Jersey landmark, turned to its own axis: the drawing tools/model_landmarks.py is measured from.
+
+  python3 tools/lidar_heightmap.py "Nassau Hall" USGS_LPC_DE_DelawareValley_HD_2015_LAS_2017 17.2 40 [folder]
+      name, EPT set on usgs-lidar-public, the axis in degrees anticlockwise from east, half the width in metres.   Writes hm-<name>.png and .npy
+Needs: pip install numpy matplotlib "laspy[lazrs]" pyproj
+"""
+import os
+import sys,re,json,math,numpy as np;ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(ROOT,'tools'));import ept_read as E
+import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
+n,ds,ang,R=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]);OUT=sys.argv[5] if len(sys.argv)>5 else '.';slug=re.sub(r'\W+','-',n).lower()
+l=next(x for x in json.load(open(os.path.join(ROOT,'data/nj-landmarks.json'))) if x['n']==n);lo,la=l['p']
+X,Y,Z,C,k=E.points(ds,lo,la,R*1.42/math.cos(math.radians(la)));print(n,ds,len(X),k)
+if len(X):
+    cx,cy=E.merc(lo,la);f=math.cos(math.radians(la));x=(X-cx)*f;y=(Y-cy)*f
+    a=math.radians(ang);u=x*math.cos(a)+y*math.sin(a);v=-x*math.sin(a)+y*math.cos(a);ok=~np.isin(C,[7,18]);u,v,Z,C=u[ok],v[ok],Z[ok],C[ok]
+    g=np.percentile(Z[C==2],30) if (C==2).any() else np.percentile(Z,5)
+    c=max(.6,R/110);N=int(2*R/c);G=np.full((N,N),np.nan);i=((u+R)/c).astype(int);j=((v+R)/c).astype(int);m=(i>=0)&(i<N)&(j>=0)&(j<N)
+    o=np.argsort(Z[m]);G[j[m][o],i[m][o]]=Z[m][o]-g
+    np.save(os.path.join(OUT,f'hm-{slug}.npy'),G)
+    t=int(np.nanargmax(G));print('top',np.nanmax(G),'at u,v',(t%N)*c-R,(t//N)*c-R)
+    fig=plt.figure(figsize=(11,11));plt.imshow(G,origin='lower',extent=(-R,R,-R,R),cmap='nipy_spectral',vmin=0,vmax=np.nanpercentile(G,99.7));plt.colorbar(shrink=.6);plt.xticks(np.arange(-R,R+1,10),rotation=90,fontsize=7);plt.yticks(np.arange(-R,R+1,10),fontsize=7);plt.grid(alpha=.3);plt.title(n);plt.savefig(os.path.join(OUT,f'hm-{slug}.png'),dpi=65,bbox_inches='tight')
