@@ -36,7 +36,7 @@ TOWERS = [
     ('One Vanderbilt', -73.97839, 40.75263, 427),
     ('Central Park Tower', -73.98065, 40.76595, 472),
     ('Lipstick Building', -73.96890, 40.75960, 138),
-    ('Waldorf Astoria', -73.97394, 40.75613, 191),
+    ('Waldorf Astoria', -73.97341, 40.75653, 191),
     ('Time Warner Center', -73.98287, 40.76846, 229),
     ('Metropolitan Life Tower', -73.98720, 40.74146, 213),
     ('Seagram Building', -73.97200, 40.75800, 157),

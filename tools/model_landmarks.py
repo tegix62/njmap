@@ -97,6 +97,41 @@ def seagram(m):
     m.best((-1, 0.5), (-14, 0), 0, 60)
 
 
+def strips(m, p, q, z0, z1, bays, w, col, sp, floor=3.4, margin=2.0, off=0.3):
+    """Window bays as tall dark strips, a spandrel across them at every floor."""
+    d = math.dist(p, q); g = (d - 2 * margin) / bays
+    for k in range(bays):
+        s = margin + g * (k + 0.5); m.panel(p, q, s - w / 2, s + w / 2, z0, z1, col, off)
+        for i in range(1, int((z1 - z0) / floor) + 1): m.panel(p, q, s - w / 2, s + w / 2, z0 + i * floor - 1.1, min(z1, z0 + i * floor), sp, off + 0.2)
+
+
+@tower('Waldorf Astoria', -73.97394, 40.75655, -29)                                                          # u runs from Park Avenue (u = -15) to Lexington, v north from 49th to 50th Street
+def waldorf(m):
+    st, br, sh, win, sp, cop, gold, rf = (218, 210, 194), (206, 196, 180), (190, 180, 162), (84, 92, 102), (160, 156, 148), (120, 160, 146), (206, 168, 84), (176, 172, 164)
+    def blk(u0, u1, v0, v1, z0, z1, c=st, base=0.0):
+        r = m.box(u0, u1, v0, v1, z0, z1, c, rf); m.cornice(r, z1 - 0.9, 0.9, 0.35, sh)
+        for p, q in zip(r, r[1:] + r[:1]):
+            d = math.dist(p, q); n = int((d - 2) // 4.4)
+            if n and z1 - max(z0, base) > 8: strips(m, p, q, max(z0, base) + 1, z1 - 2.4, n, 2.2, win, sp, 3.6, 1)
+    b = m.box(-15.5, 108, -12, 51.5, 0, 14.4, st, rf); m.allround(b, (1,), 2.8, 7.4, 5.6, win, margin=3); m.allround(b, (10.8,), 1.8, 2.4, 2.8, win, margin=3); m.cornice(b, 13.9, 0.5, 0.15, sh)
+    blk(33, 58, -12, 22, 0, 24.4)
+    blk(-15.5, 3, -12, 50.5, 0, 60.6, base=15); blk(-13, 3, -9.5, 45.5, 60.6, 67.5); [blk(-12, 1.5, a, c, 67.5, 73.6) for a, c in ((-2, 8), (31, 40))]                 # the slab on Park Avenue
+    blk(89, 108, -12, 50.5, 0, 40.8, base=15); blk(88, 104.5, -5, 43, 40.8, 52); blk(88, 101.5, -5, 43, 52, 67)                                                  # and the one on Lexington
+    for a, c, z in ((16, 33, 51), (58, 76, 41.5)): blk(a, c, -12, 51, 0, z, base=15); blk(a, c, -8.5, 44, z, 66)
+    m.box(3, 16, 10, 27, 14, 69.6, st, rf); m.box(76, 89, 10, 27, 14, 68.6, st, rf)
+    for a, c, d, e in ((16, 33, 10, 33), (58, 76, 58, 81.5)): blk(a, c, 0, 39.5, 66, 130, br); blk(d, e, 9.5, 25.5, 69, 151, br)                                    # the twin shafts
+    blk(24, 67, 23, 42, 14, 153.5, br, 22); [blk(a, c, 25, 42, 153.5, 157.5, br) for a, c in ((25, 33.5), (56, 65.5))]
+    for u in (24.8, 67.4):                                                                                       # the copper-topped lanterns
+        v = 18.8; m.rev(u, v, [(8, 151, br), (8, 165, br), (7.6, 165, sh), (7.6, 169, sh), (6.4, 169, br), (6.4, 173, cop), (5.2, 174.4, cop), (5, 178, cop), (3.6, 180.6, cop), (3.3, 183, cop), (1.6, 185.2, cop), (1.2, 188, cop), (0.2, 191, cop)], 8, 0.5)
+        o = disc(u, v, 8, 8, 0.5); [m.panel(p, q, math.dist(p, q) / 2 + d - 0.6, math.dist(p, q) / 2 + d + 0.6, 153, 163.6, win) for p, q in zip(o, o[1:] + o[:1]) for d in (-1.5, 1.5)]
+    F = ((-15.5, 50.5), (-15.5, -12)); c = 31.25                                                                # the Park Avenue door: three gilded grilles over a marquee
+    m.panel(*F, c - 8, c + 8, 0, 20, st, 0.55)
+    for d in (-4.6, 0, 4.6): m.panel(*F, c + d - 1.5, c + d + 1.5, 4.4, 8.8, gold, 0.8); m.panel(*F, c + d - 1.5, c + d + 1.5, 0, 3.4, win, 0.8); m.panel(*F, c + d - 1.5, c + d + 1.5, 15, 19, sp, 0.8)
+    m.panel(*F, c - 6, c + 6, 11.8, 12.8, gold, 0.8); m.box(-19, -15.5, 19.25 - 7, 19.25 + 7, 3.5, 4.2, gold)
+    m.best((-0.55, -1), (44, 18), 0, 0)
+
+
+
 # ------------------------------------------------------------------ Manhattan
 @nyc('Javits Center', -74.002357, 40.757776, -28.8)
 def javits(m):
@@ -312,6 +347,96 @@ def arched(s, w, z0, z1, pointed=False, n=12):
     if pointed: head = [(s + r * math.cos(t) * 2 - r, z1 - r * math.sqrt(3) + 2 * r * math.sin(t)) for t in [math.pi / 3 * k / 6 for k in range(7)]]; head += [(2 * s - x, y) for x, y in head[-2::-1]]
     else: head = [(s + r * math.cos(math.pi * k / n), z1 - r + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
     return Polygon([(s - r, z0), (s + r, z0)] + head)
+
+
+@nyc('Carnegie Hall', -73.979913, 40.764996, -29)                                                            # Seventh Avenue is at u = -23, 57th Street at v = 33
+def carnegie(m):
+    br, tr, lt, win, rf = (204, 146, 104), (156, 104, 74), (220, 170, 128), (70, 66, 70), (150, 142, 132)
+    N, W = ((9.5, 33), (-23, 33)), ((-23, 33), (-23, -13))
+    b = m.box(-23, 9.5, -13, 33, 0, 34.4, br, rf); m.box(2, 9.5, -13, 31, 34.4, 40.6, br, rf)
+    for z, h, o in ((4.4, 0.6, 0.4), (10.6, 0.8, 0.6), (16.6, 0.6, 0.4), (21.8, 0.5, 0.3), (26.4, 0.7, 0.9), (27.1, 0.8, 1.6), (33.4, 0.5, 0.7), (33.9, 0.6, 1.2)): m.cornice(b, z, h, o, tr)
+    for p, q in (N, W):                                                                                       # the studios added on top: wide windows between piers
+        d = math.dist(p, q); n = round(d / 5.4)
+        for k in range(n): s = d * (k + 0.5) / n; [m.panel(p, q, s + x - 0.62, s + x + 0.62, 28.8, 32.6, win) for x in (-1.45, 0, 1.45)]; m.panel(p, q, s + d / n / 2 - 0.45, s + d / n / 2 + 0.45, 28, 33.4, tr, 0.25) if k < n - 1 else None
+    # 57th Street: five doors under a marquee, five great arched windows, a gallery of paired arches
+    for k in range(5):
+        s = 3.6 + 4.7 * k; m.panel(*N, s - 1.7, s + 1.7, 0.4, 3.8, win); m.arch(*N, s, 4.1, 5.3, 10.3, tr, 0.3); m.arch(*N, s, 3.4, 5.3, 9.9, win, 0.5); m.panel(*N, s - 0.12, s + 0.12, 5.3, 9.8, tr, 0.7)
+        for x in (-0.95, 0.95): m.arch(*N, s + x, 1.35, 12, 16.2, win, 0.5); m.panel(*N, s + x - 0.55, s + x + 0.55, 18, 20.8, win)
+        m.panel(*N, s + 1.95, s + 2.75, 11.4, 21.6, lt, 0.35)
+        if k in (1, 2, 3): m.arch(*N, s, 3, 22.6, 25.8, win, 0.45)
+        else: [m.arch(*N, s + x, 1.2, 22.8, 25.4, win, 0.45) for x in (-0.95, 0.95)]
+    m.box(-14.6, 8.6, 33, 37.4, 3.9, 4.7, (62, 60, 60)); m.box(-14, 8, 33, 34.2, 10.6, 12, tr)
+    P = 26.4
+    for x in (1.6, 4.4): m.arch(*N, P + x, 1.5, 22.8, 25.4, win, 0.45); m.arch(*N, P + x, 1.8, 17.8, 20.8, tr, 0.3); m.panel(*N, P + x - 1, P + x + 1, 12, 15.6, tr, 0.25)
+    m.arch(*N, P + 3, 3, 0.2, 4.2, win, 0.5)
+    # Seventh Avenue: mostly blind walls, and the stair that climbs across them under its hood
+    for s in (1.8, 4.6, 41.2, 44): m.arch(*W, s, 1.5, 22.8, 25.4, win, 0.45); m.arch(*W, s, 1.8, 17.8, 20.8, tr, 0.3); m.panel(*W, s - 1, s + 1, 12, 15.6, tr, 0.25)
+    for s in (0.35, 6.4, 39.4, 45.6): m.panel(*W, s - 0.35, s + 0.35, 0, 26.4, tr, 0.3)
+    for k in range(8): s = 9.6 + 3.9 * k; m.arch(*W, s, 2.6, 22.6, 25.6, tr, 0.25) if k < 7 else None; m.panel(*W, s - 1.3, s + 1.3, 5.6, 9.6, tr, 0.2)
+    for s in (9.6, 13.5): m.panel(*W, s - 1.4, s + 1.4, 12, 15.6, tr, 0.2)
+    d, f = m._on(*W)
+    for (s0, z0), (s1, z1) in (((15.5, 20.6), (19, 20.6)), ((19, 20.6), (28, 12.6)), ((28, 12.6), (39, 12.6))):
+        a, c, e, g = f(s0, z0, 0), f(s1, z1, 0), f(s1, z1, 1.3), f(s0, z0, 1.3); lo = lambda t: (t[0], t[1], t[2] - 1.5); m.face([a, c, e, g], tr); m.face([lo(a), lo(c), lo(e), lo(g)], tr); m.face([g, e, lo(e), lo(g)], tr); m.face([a, g, lo(g), lo(a)], tr); m.face([c, e, lo(e), lo(c)], tr)
+    for k in range(3): m.arch(*W, 30.5 + 3 * k, 1.6, 14, 18.4, win, 0.4)
+    for s in (12, 20, 28, 36): m.panel(*W, s - 1.2, s + 1.2, 0.3, 3.8, win)
+    # the two towers of 1894-96
+    for a, z in (((-23, 17, -32, -13), 54.4), ((9.5, 25.5, 19.5, 33), 61.6), ((9.5, 19, -13, 19.5), 57.6)):
+        r = m.box(*a, 0, z, br, rf); m.cornice(r, z - 4.6, 0.6, 0.5, tr); m.cornice(r, z - 1, 1, 1.4, tr); m.cornice(r, 27.1, 0.8, 0.8, tr); m.allround(r, [5.6 + 4.1 * k for k in range(int((z - 12) / 4.1))], 1.3, 2.3, 3.3, win, margin=1.6); m.allround(r, (z - 3.9,), 1.4, 2.4, 3.3, win, margin=1.6, arched=True)
+    m.best((-1, 0.75), (0, 6), 74, 58)
+
+
+@nyc('MoMA', -73.977011, 40.761186, -29)                                                                     # 53rd Street is at v = -18, the garden (v 18 to 45) on 54th
+def moma(m):
+    wh, gr, al, bk, gl, win, rf, stn = (232, 234, 234), (204, 208, 210), (188, 194, 198), (74, 78, 84), (118, 142, 154), (64, 76, 86), (196, 198, 196), (206, 206, 202)
+    # the gallery blocks at either end, each ending in a high porch over the garden
+    m.box(-98, -50, -18, 45, 0, 24.6, bk, rf); m.box(-98, -50, -12.5, 38, 24.6, 33.8, gr, rf); m.box(-50, -27, 18, 45, 0, 24.6, gr, rf); m.box(-50, -32, 18, 38, 24.6, 33.8, gr, rf)
+    m.box(48, 75, 17, 44, 0, 24.6, gr, rf); m.box(50, 75, 18, 38, 24.6, 33, wh, rf); m.box(52, 75, 18, 25.5, 33, 35.8, wh, rf)
+    for u0, u1, sg in ((-27, -19, 1), (36, 48, -1)):
+        m.box(u0, u1, 17.5, 45, 23.6, 24.6, al, rf); m.box(u0, u1, 44, 45, 0, 24.6, al); w = u0 if sg > 0 else u1; P = ((w, 17.5), (w, 44)) if sg > 0 else ((w, 44), (w, 17.5))
+        m.panel(*P, 0.3, 26, 0.4, 23.4, win, 0.3); [m.panel(*P, 0.3, 26, z, z + 0.5, wh, 0.5) for z in (4.6, 9.2, 13.8, 18.4)]; [m.panel(*P, s - 0.1, s + 0.1, 0.4, 23.4, al, 0.45) for s in range(3, 26, 3)]
+        m.foot.append(rect(u0, u1, 17, 45))
+    for F in (((-98, -18), (-50, -18)),): m.panel(*F, 2, 46, 0.4, 5, gl); [m.panel(*F, s - 0.08, s + 0.08, 5, 24, (100, 106, 112), 0.25) for s in range(4, 47, 4)]; m.panel(*F, 30, 46, 8, 22, gl, 0.3)
+    # the middle, on 53rd Street: the white front of 1939 with its long bands of window, and the black glass of 1964 beside it
+    m.box(-19, 36, -18, 8, 0, 25, wh, rf); m.box(-19, 36, -12, 2, 25, 31.6, wh, rf); m.box(18, 36, 2, 8, 25, 30.6, wh, rf); m.box(18, 36, 8, 17.5, 0, 25.4, al, rf); m.box(-19, 18, 8, 17.5, 0, 8, gl, rf); m.box(36, 48, -18, 8, 0, 17.4, gr, rf)
+    F = ((-19, -18), (36, -18)); m.panel(*F, 0, 12, 0.3, 25, bk, 0.3); [m.panel(*F, s - 0.1, s + 0.1, 0.3, 25, al, 0.45) for s in (0.2, 3, 6, 9, 11.8)]
+    m.panel(*F, 14, 53, 0.4, 4, gl); m.panel(*F, 15, 46, 6, 14.4, gl, 0.3); m.panel(*F, 15, 46, 9.8, 10.6, wh, 0.45); [m.panel(*F, 15, 52, z, z + 1.7, win, 0.3) for z in (16.4, 20)]
+    m.box(-4, 34, -19.4, -11, 24.8, 25.5, wh); [m.box(u, u + 0.3, -18.6, -18.3, 22.6, 24.8, wh) for u in range(-3, 34, 6)]
+    G = ((36, 17.5), (-19, 17.5)); m.panel(*G, 19, 54, 0.4, 6.8, gl); m.box(-19, 18, 17.5, 21, 7.4, 8, wh)
+    # the sculpture garden, a step down behind its wall: marble, two pools, birches
+    m.box(-19, 36, 21, 44, 0, 0.4, stn); m.box(-19, 36, 44.2, 45, 0, 4.4, al); m.foot.append(rect(-19, 36, 17, 45))
+    for a in ((-8, 8, 24, 27.5), (6, 22, 36, 39)): m.box(*a, 0.4, 0.55, (92, 128, 140))
+    for u, v, r in ((-12, 39, 3.2), (-5, 41, 2.6), (0, 38, 3.4), (12, 31, 2.8), (17, 41, 3), (25, 39, 3.2), (28, 28, 2.6), (30, 41, 2.8), (-13, 30, 2.4)): m.box(u - 0.15, u + 0.15, v - 0.15, v + 0.15, 0.4, 4, (150, 140, 120)); m.rev(u, v, [(0.6, 3, GRASS), (r, 5.6, GRASS), (r * 0.85, 8.6, (120, 172, 96)), (0.2, 11, (120, 172, 96))], 7)
+    m.best((0.2, 1), (4, 16), 96, 46)
+
+
+@nyc("Macy's Herald Square", -73.989114, 40.750817, -29)                                                     # Broadway slants along u = 104 - 0.39 v, Seventh Avenue is at u = -105; 34th Street at v = -31, 35th at v = 33
+def macys(m):
+    lm, sh, br, win, cop, rf, tan, t2, red = (222, 212, 192), (196, 184, 162), (150, 98, 82), (76, 80, 86), (104, 132, 120), (176, 170, 160), (206, 192, 168), (184, 170, 146), (206, 38, 46)
+    B = lambda v: 104 - 0.39 * v
+    g = ccw([(-17, -31), (98, -31), (98, -23), (B(-23), -23), (B(33), 33), (-17, 33)]); m.foot.append(g)
+    m.loft(g, 0, g, 11, lm); m.loft(g, 11, g, 34.6, br); m.loft(g, 34.6, g, 48.6, lm); m.parapet(g, 48.6, 1.2, 1, cop, rf)
+    for z, h, o, c in ((10.2, 0.8, 0.6, sh), (34.2, 0.9, 0.9, sh), (37.6, 0.4, 0.4, sh), (46.4, 0.8, 0.8, sh), (47.2, 1.4, 1.7, cop)): m.cornice(g, z, h, o, c)
+    for p, q in (((-17, -31), (98, -31)), ((B(-23), -23), (B(33), 33)), ((B(33), 33), (-17, 33))):
+        d = math.dist(p, q); n = round((d - 12) / 6.1); w = (d - 12) / n
+        for s in (3, d - 3):                                                                                   # the brick ends, a pedimented window in each
+            m.panel(p, q, s - 0.8, s + 0.8, 24, 27.4, win); m.panel(p, q, s - 1.3, s + 1.3, 23.2, 24, lm, 0.4); _, f = m._on(p, q); m.face([f(s - 1.6, 27.8, 0.4), f(s + 1.6, 27.8, 0.4), f(s, 29.4, 0.4)], lm); [m.panel(p, q, s - 0.8, s + 0.8, z, z + 3, win) for z in (13, 18, 30.4)]; m.arch(p, q, s, 2.2, 38.8, 44.8, win); m.panel(p, q, s - 1.8, s + 1.8, 0.4, 8.6, win)
+        for k in range(n):
+            s = 6 + w * (k + 0.5); m.panel(p, q, s - w / 2 + 0.7, s + w / 2 - 0.7, 11, 34.2, lm, 0.3)
+            for z in (12.2, 17.7, 23.2, 28.7): [m.panel(p, q, s + x - 0.7, s + x + 0.7, z, z + 4, win, 0.55) for x in (-1.55, 0, 1.55)]
+            m.arch(p, q, s, 3.2, 38.6, 45, win); m.panel(p, q, s - 0.12, s + 0.12, 38.6, 44.8, lm, 0.5); m.panel(p, q, s - w / 2 + 0.6, s + w / 2 - 0.6, 0.4, 4.6, win); m.panel(p, q, s - w / 2 + 0.6, s + w / 2 - 0.6, 5.6, 9.4, win)
+    for p, q, ss in (((98, -31), (98, -23), (2.4, 5.6)), ((98, -23), (B(-23), -23), (4, 10.5))): [m.arch(p, q, x, 2.4, 38.6, 45, win) for x in ss]      # the notch above the corner shop
+    for a, z in (((4, 58, -20, -8), 54.3), ((10, 48, -2, 7), 54.6), ((56, 90, 19, 28), 53), ((56, 86, -22, -12), 53.6), ((16, 31, 11, 19), 58), ((74, 100, -5, 1), 53)): m.box(*a, 48.6, z, sh, rf)
+    # the corner Macy's never managed to buy, under its big red sign
+    c = m.box(98, 114.5, -31, -23, 0, 14, lm, rf); m.allround(c, (0.5,), 2.6, 4, 3.6, win, margin=0.8); m.box(97.8, 115, -31.6, -22.8, 13, 30, red, (236, 236, 232)); q = ((97.8, -31.6), (115, -31.6)); e = ((115, -31.6), (115, -22.8))
+    for F in (q, e): L = math.dist(*F); [m.panel(*F, L * 0.18, L * 0.82, z, z + 1.1, WHITE) for z in (26, 24, 22)]; m.panel(*F, L * 0.3, L * 0.8, 15.6, 17.2, WHITE)
+    # the additions of 1924-31, towards Seventh Avenue
+    def bl(a, z0, z1, wn=True):
+        r = m.box(*a, z0, z1, tan, rf); m.cornice(r, z1 - 1, 1, 0.5, t2)
+        if wn: m.allround(r, [z0 + 2 + 4.6 * k for k in range(int((z1 - z0 - 3) / 4.6))], 2.6, 2.8, 4.4, win, margin=2)
+    bl((-105, -17, -31, 24.5), 0, 59.6); bl((-87, -17, 24.5, 33), 0, 45); bl((-65, -55, 24.5, 33), 45, 59.6, False); bl((-34, -17, 24.5, 33), 45, 59.6, False); m.box(-105, -87.5, 25, 33, 0, 7.4, t2, rf)
+    bl((-104, -17.5, -26, 20), 59.6, 67.6); bl((-101.5, -18, -24.5, 19), 67.6, 87.4); bl((-78, -19, -21, 9), 87.4, 92.4, False); bl((-97, -58, 10, 23.5), 67.6, 96.2)
+    m.box(-17, 3, -24, 25, 48.6, 56, tan, rf); m.box(-7, 3, -13, 17, 56, 60.7, tan, rf)
+    m.best((1, -0.62), (56, 0), 150, 64)
 
 
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93

@@ -37,7 +37,7 @@ S = [
     ('Metropolitan Life Tower', (-73.98720, 40.74146), 213, 1909, 'a clock tower modeled on Venice\'s campanile', 'Madison Ave & 24th St', 'Flatiron'),
     ('Flatiron Building', (-73.98964, 40.74108), 87, 1902, 'a wedge on a triangular block, only 22 floors', '5th Ave & Broadway at 23rd St', 'Flatiron'),
     ('Chanin Building', (-73.97640, 40.75190), 207, 1929, 'Art Deco, with a bronze-and-terra-cotta lobby', 'Lexington Ave & 42nd St', 'Turtle Bay'),
-    ('Waldorf Astoria', (-73.97394, 40.75613), 191, 1931, 'Art Deco twin-towered hotel, a block of Park Avenue', 'Park Ave & 50th St', 'Midtown East'),
+    ('Waldorf Astoria', (-73.97341, 40.75653), 191, 1931, 'Art Deco twin-towered hotel, a block of Park Avenue', 'Park Ave & 50th St', 'Midtown East'),
     ('Municipal Building', (-74.00440, 40.71270), 178, 1914, 'a Beaux-Arts tower topped by a gold statue, with an arch for the street', 'Centre St & Chambers St', 'Civic Center'),
     ('53 West 53rd', (-73.97790, 40.76170), 320, 2019, 'a faceted tower of diagonal braces rising from beside MoMA', 'W 53rd St, 5th Ave to 6th Ave', 'Midtown'),
 ]
