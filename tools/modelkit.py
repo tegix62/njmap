@@ -7,8 +7,8 @@ proud of it, enough for a phone's depth buffer.   Needs: pip install numpy shape
 import base64, json, math, os, re
 import numpy as np
 import mapbox_earcut as earcut
-from shapely.geometry import Polygon, Point
-from shapely.ops import unary_union
+from shapely.geometry import LineString, Polygon, Point
+from shapely.ops import polygonize, unary_union
 
 OFF = 0.3
 
@@ -45,9 +45,10 @@ class Model:
         self.c, self.s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
         self.v, self.vi, self.cols, self.tri, self.foot = [], {}, [], [], []; self.look = None
 
-    def city(self):
+    def city(self, col=None):
         """Start from the shape NYC Planning's 3D model has for this building (tools/city-shapes/), every corner exactly as surveyed; what is
-        modelled after this only stands on it. The first time, the shape is saved there from data/landmark-meshes.json or data/tower-meshes.json."""
+        modelled after this only stands on it. The first time, the shape is saved there from data/landmark-meshes.json or data/tower-meshes.json.
+        col: its stone's colour, if not the survey's (the shape stays the same)."""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); p = os.path.join(root, 'tools/city-shapes', re.sub(r'[^a-z0-9]+', '-', self.n.lower()).strip('-') + '.json')
         if not os.path.exists(p):
             t = next(t for f in ('landmark-meshes', 'tower-meshes') for t in json.load(open(os.path.join(root, 'data', f + '.json')))['t'] if t['n'] == self.n)
@@ -55,8 +56,18 @@ class Model:
             os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(t, open(p, 'w'), separators=(',', ':'))
         t = json.load(open(p)); assert (t['lon'], t['lat']) == (self.lon, self.lat) and self.at == (0, 0), f"{self.n}: place it at {t['lon']}, {t['lat']}"
         g = lambda k, d, w: np.frombuffer(base64.b64decode(t[k]), d).reshape(-1, w).tolist(); n = len(self.v)
-        self.v += [tuple(q) for q in g('p', np.int16, 3)]; self.cols += [tuple(q) for q in g('c', np.uint8, 3)]; self.tri += [tuple(n + k for k in q) for q in g('i', np.uint16, 3)]
-        self.foot.append([self.uv(x / 10, y / 10) for x, y in zip(t['fp'][::2], t['fp'][1::2])])
+        self.v += [tuple(q) for q in g('p', np.int16, 3)]; self.cols += [tuple(col or q) for q in g('c', np.uint8, 3)]; self.tri += [tuple(n + k for k in q) for q in g('i', np.uint16, 3)]
+        self.foot += [[self.uv(x / 10, y / 10) for x, y in zip(t['fp'][::2], t['fp'][1::2])]] if 'fp' in t else self.section(2)[:1]
+
+    def section(self, z):
+        """The outlines of what is modelled so far, cut at height z (u, v rings, anticlockwise, the largest first)."""
+        z += 0.0437; L = []
+        for t in self.tri:
+            T = [(*self.uv(x / 10, y / 10), h / 10) for x, y, h in (self.v[k] for k in t)]
+            c = [tuple(round(a[j] + (z - a[2]) / (b[2] - a[2]) * (b[j] - a[j]), 1) for j in (0, 1)) for a, b in zip(T, T[1:] + T[:1]) if (a[2] - z) * (b[2] - z) < 0]
+            if len(c) == 2 and c[0] != c[1]: L.append(c)
+        P = sorted(polygonize(unary_union([LineString(c) for c in L])), key=lambda g: -g.area)
+        return [ccw(list(g.simplify(0.12).exterior.coords)[:-1]) for g in P]
 
     def uv(self, x, y):
         """Metres east and north of the place -> this model's u, v."""

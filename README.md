@@ -817,6 +817,8 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
   to improve one, start its model with `m.city()` (keeps every surveyed corner; the original is saved in `tools/city-shapes/`) and add windows, columns and doors onto it; do not redraw it.
 - **Grand Central** is the first done that way: arches, columns, cornice, clock and Mercury group from its photo; the raised roadway round it and its bridge over 42nd Street from the 2017 LiDAR.
   Guesses: the tall windows on the Vanderbilt Avenue and east sides, and the exact spacing of the columns.
+- **St. Patrick's, the New York Public Library and the Flatiron** likewise, their fronts from their photos (the stone recoloured, the shapes the city's); the library's terrace and steps from the 2017 LiDAR.
+  Guesses: St. Patrick's window tracery and its 50th and 51st Street sides; the library's side street and Bryant Park walls, and the lions (simplified); the Flatiron's exact window count, street floor and 22nd Street side.
 - **Waiting for photos**: 30 Hudson Yards (under cranes at 208 m in the 2017 LiDAR) and 270 Park Avenue (newer than both flights; `data/landmark-meshes.json` still has the old Union Carbide tower there as a background block).
 - **Still plain blocks**: Frick (its photo is of the indoor court), Gracie Mansion (no photo).
 - In the game a landmark's neighbourhood fence is 3 m high (55 m hid the low ones), and see-through neighbours no longer show their insides.
