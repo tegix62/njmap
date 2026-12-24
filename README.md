@@ -819,6 +819,9 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
   Guesses: the tall windows on the Vanderbilt Avenue and east sides, and the exact spacing of the columns.
 - **St. Patrick's, the New York Public Library and the Flatiron** likewise, their fronts from their photos (the stone recoloured, the shapes the city's); the library's terrace and steps from the 2017 LiDAR.
   Guesses: St. Patrick's window tracery and its 50th and 51st Street sides; the library's side street and Bryant Park walls, and the lions (simplified); the Flatiron's exact window count, street floor and 22nd Street side.
+- **City Hall, Trinity Church and Madison Square Garden** likewise. Guesses: City Hall's sides and back; Trinity's Broadway door, clock and belfry (its photo shows only the churchyard side); the Garden's 31st Street and Seventh Avenue
+  sides, and what its screens show (plain colours).
+- **Whitney Museum** is drawn afresh (`m.keep()` saves the city's shape first): the survey, from before it opened, drops every overhang to the ground. Heights and terraces are the 2017 LiDAR's, the west and south sides its photo's; the stairs, east end and north side are guesses.
 - **Waiting for photos**: 30 Hudson Yards (under cranes at 208 m in the 2017 LiDAR) and 270 Park Avenue (newer than both flights; `data/landmark-meshes.json` still has the old Union Carbide tower there as a background block).
 - **Still plain blocks**: Frick (its photo is of the indoor court), Gracie Mansion (no photo).
 - In the game a landmark's neighbourhood fence is 3 m high (55 m hid the low ones), and see-through neighbours no longer show their insides.

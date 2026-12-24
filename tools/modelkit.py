@@ -45,16 +45,20 @@ class Model:
         self.c, self.s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
         self.v, self.vi, self.cols, self.tri, self.foot = [], {}, [], [], []; self.look = None
 
-    def city(self, col=None):
-        """Start from the shape NYC Planning's 3D model has for this building (tools/city-shapes/), every corner exactly as surveyed; what is
-        modelled after this only stands on it. The first time, the shape is saved there from data/landmark-meshes.json or data/tower-meshes.json.
-        col: its stone's colour, if not the survey's (the shape stays the same)."""
+    def keep(self):
+        """Save the city model's shape of this building in tools/city-shapes/, if that has not been done, before anything replaces it in data/."""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); p = os.path.join(root, 'tools/city-shapes', re.sub(r'[^a-z0-9]+', '-', self.n.lower()).strip('-') + '.json')
         if not os.path.exists(p):
             t = next(t for f in ('landmark-meshes', 'tower-meshes') for t in json.load(open(os.path.join(root, 'data', f + '.json')))['t'] if t['n'] == self.n)
             assert t.get('src') is None, f'{self.n}: the shape in data/ is no longer the city model'
             os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(t, open(p, 'w'), separators=(',', ':'))
-        t = json.load(open(p)); assert (t['lon'], t['lat']) == (self.lon, self.lat) and self.at == (0, 0), f"{self.n}: place it at {t['lon']}, {t['lat']}"
+        return p
+
+    def city(self, col=None):
+        """Start from the shape NYC Planning's 3D model has for this building (tools/city-shapes/), every corner exactly as surveyed; what is
+        modelled after this only stands on it. The first time, the shape is saved there from data/landmark-meshes.json or data/tower-meshes.json.
+        col: its stone's colour, if not the survey's (the shape stays the same)."""
+        t = json.load(open(self.keep())); assert (t['lon'], t['lat']) == (self.lon, self.lat) and self.at == (0, 0), f"{self.n}: place it at {t['lon']}, {t['lat']}"
         g = lambda k, d, w: np.frombuffer(base64.b64decode(t[k]), d).reshape(-1, w).tolist(); n = len(self.v)
         self.v += [tuple(q) for q in g('p', np.int16, 3)]; self.cols += [tuple(col or q) for q in g('c', np.uint8, 3)]; self.tri += [tuple(n + k for k in q) for q in g('i', np.uint16, 3)]
         self.foot += [[self.uv(x / 10, y / 10) for x, y in zip(t['fp'][::2], t['fp'][1::2])]] if 'fp' in t else self.section(2)[:1]
