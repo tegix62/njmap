@@ -1166,6 +1166,60 @@ def garden(m):
     m.best((-1, 0.75), (-14, 6), 176, 62)
 
 
+@tower('Metropolitan Life Tower', -73.987357, 40.741268, -29)                                                  # drawn afresh: the city's shape has a thin green stick for the pyramid, and stops 10 m short. Madison Avenue is at -u, 24th Street at +v
+def metlifetower(m):
+    m.keep()
+    st, lt, sh, win, dk, gold = (216, 210, 198), (232, 227, 216), (182, 176, 164), (72, 80, 92), (62, 64, 70), (222, 176, 82)
+    cu, cv = -0.4, -0.5; B = lambda a, b: rect(cu - a, cu + a, cv - b, cv + b); sides = lambda r: [(p, q, math.dist(p, q)) for p, q in zip(r, r[1:] + r[:1])]
+    R = B(12.9, 11.8); m.prism(R, 0, 137.4, st, sh)
+    fl = 3.95; zs = [19.5 + fl * k for k in range(24)]; clock = 104.2
+    for p, q, L in sides(R):
+        c = L / 2; g = L * 0.285
+        for x in (0.0, L): m.panel(p, q, max(0, x - 1.1), min(L, x + 1.1), 17, 120, lt, 0.2)                    # corner strips, and flat piers between the three groups of windows
+        for x in (c - g / 2, c + g / 2): m.panel(p, q, x - 0.45, x + 0.45, 17, 96, lt, 0.2)
+        for z in zs:
+            for k in (-1, 0, 1):
+                if k == 0 and abs(z + 1.2 - clock) < 7: continue
+                for j in (-1, 0, 1): s = c + g * k + 1.65 * j; m.panel(p, q, s - 0.56, s + 0.56, z, z + 2.35, win, 0.12)
+                m.panel(p, q, c + g * k - 2.4, c + g * k + 2.4, z - 0.5, z - 0.15, lt, 0.16)
+        for i in range(5): s = L * (i + 0.5) / 5; m.panel(p, q, s - 1.9, s + 1.9, 0.4, 5.2, win, 0.14); m.panel(p, q, s - 1.5, s + 1.5, 7.4, 10, win, 0.14); m.panel(p, q, s - 1.5, s + 1.5, 11.6, 14.6, win, 0.14)
+        # the clock, 8 m across, in its square frame
+        m.panel(p, q, c - 5, c + 5, clock - 5, clock + 5, lt, 0.25); m.disc_on(p, q, c, clock, 4.6, sh, 0.35, 32); m.disc_on(p, q, c, clock, 4.05, (238, 234, 222), 0.45, 32); m.disc_on(p, q, c, clock, 2.75, (206, 200, 186), 0.52, 28)
+        d, f = m._on(p, q)
+        def hand(a, r0, r1, w, col, o): x, y = math.sin(a), math.cos(a); m.face([f(c + x * r0 + y * w, clock + y * r0 - x * w, o), f(c + x * r1 + y * w, clock + y * r1 - x * w, o), f(c + x * r1 - y * w, clock + y * r1 + x * w, o), f(c + x * r0 - y * w, clock + y * r0 + x * w, o)][::-1], col)
+        for k in range(12): hand(math.pi * k / 6, 2.9, 3.9, 0.2, dk, 0.56)
+        hand(math.radians(305), -0.5, 2.3, 0.2, dk, 0.64); hand(math.radians(60), -0.6, 3.6, 0.14, dk, 0.7)
+        for i in range(13): s = L * (i + 1) / 14; m.panel(p, q, s - 0.45, s + 0.45, 115.6, 117.4, win, 0.14)     # the row of little windows under the balcony
+        # the arcade, five deep arches, and the small windows over it
+        w = (L - 3.4) / 5
+        for i in range(5): s = 1.7 + w * (i + 0.5); m.arch(p, q, s, w - 0.9, 122, 133.2, lt, 0.2, n=12); m.arch(p, q, s, w - 1.5, 122, 132.8, dk, 0.32, n=12); m.panel(p, q, s - 0.5, s + 0.5, 123, 125.2, (110, 116, 124), 0.42); m.panel(p, q, s - 0.5, s + 0.5, 134, 135.4, win, 0.2)
+        for i in range(6): s = 1.7 + w * i; m.panel(p, q, s - 0.3, s + 0.3, 121.6, 130.6, lt, 0.55)
+    for z, h, o, c in ((5.9, 0.6, 0.4, lt), (15.6, 1.1, 0.7, lt), (118.6, 0.8, 0.5, lt), (119.8, 1.2, 1.1, lt), (133.4, 0.4, 0.3, lt), (136.2, 0.6, 0.7, lt), (136.8, 0.9, 1.2, lt)): m.cornice(R, z, h, o, c)
+    # the set-back storey and the stone pyramid with its rows of small dormers
+    Q = B(11.1, 10); m.prism(Q, 137.4, 151, st, sh)
+    for p, q, L in sides(Q):
+        for z in (140.4, 145.4):
+            for x in (-6.4, -1, 1, 6.4): m.panel(p, q, L / 2 + x - 0.6, L / 2 + x + 0.6, z, z + 2.3, win, 0.15)
+    m.cornice(Q, 149.8, 1.2, 0.6, lt); z0, z1 = 151, 178.4; b0, b1 = (10.7, 9.6), (5.5, 4.8); m.loft(B(*b0), z0, B(*b1), z1, st)
+    for a, b in zip(B(*b0), B(*b1)): m.rod((*a, z0), (*b, z1), 0.7, 0.7, lt)
+    for z, n in ((154.5, 4), (160.5, 3), (166.5, 2), (172, 1)):
+        t = (z - z0) / (z1 - z0); r = B(b0[0] + (b1[0] - b0[0]) * t, b0[1] + (b1[1] - b0[1]) * t)
+        for p, q, L in sides(r):
+            d, f = m._on(p, q)
+            for i in range(n):
+                s = L / 2 + (i - (n - 1) / 2) * 3.7; a, b = f(s - 0.75, z, 0.25)[:2], f(s + 0.75, z, 0.25)[:2]; e, g = f(s + 0.75, z, -0.8)[:2], f(s - 0.75, z, -0.8)[:2]
+                m.prism([a, b, e, g], z - 0.2, z + 2.1, lt); m.panel(a, b, 0.35, 1.15, z + 0.3, z + 1.7, dk, 0.1)
+    # the balcony, the eight-sided cupola of columns, the gilded lantern
+    m.prism(B(5.9, 5.2), 178.4, 179.6, lt); m.prism(B(6.5, 5.7), 179.6, 182, st, sh); K = B(6.5, 5.7)
+    for p, q, L in sides(K): [m.panel(p, q, L * (i + 0.5) / 9 - 0.3, L * (i + 0.5) / 9 + 0.3, 180.2, 181.5, dk, 0.12) for i in range(9)]
+    o = lambda r: disc(cu, cv, r, 8, 0.5); m.prism(o(4.4), 182, 184.4, lt); m.prism(o(2.9), 184.4, 193.4, dk)
+    for u, v in o(3.8): m.rev(u, v, [(0.5, 184.4, lt), (0.44, 192.6, lt)], 8)
+    for p, q, L in sides(o(3.95)): d, f = m._on(p, q); m.arch(p, q, L / 2, L - 0.8, 184.4, 192.6, st, -0.9, n=6)
+    m.prism(o(4.5), 192.6, 194.2, lt)
+    m.rev(cu, cv, [(3.9, 194.2, st), (3.6, 196.4, st), (2.7, 198.8, st), (1.7, 200.4, gold), (1.7, 201, gold), (1.3, 201, gold), (1.3, 204.2, gold), (1.8, 204.2, gold), (1.5, 205.6, gold), (0.6, 207.4, gold), (0.7, 208.2, gold), (0.25, 209.2, gold), (0.03, 213.7, gold)], 12)
+    m.best((-1, -0.62), (0, 0), 0, 0)
+
+
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
 def amnh(m):
     pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)
