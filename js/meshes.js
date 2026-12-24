@@ -101,7 +101,10 @@ void main() {
     }
   }
   if (u_pat.x > 5.5 && v_col.b > v_col.r + 0.1) c = glass(n);
-  else if (u_pat.x > 5.5 && u_pat.x < 6.5 && abs(n.z) > 0.95 && v_col.g < v_col.b + 0.02) c *= 1.0 - 0.13 * max(line(dot(v_pos.xy, vec2(0.8763, -0.4818)) / 3.05, 0.06), line(dot(v_pos.xy, vec2(0.4818, 0.8763)) / 3.05, 0.06)); // its roof panels
+  else if (u_pat.x > 5.5 && u_pat.x < 6.5 && abs(n.z) > 0.95) {                                                                // the Javits's roof
+    if (v_col.g > v_col.r + 0.1) c *= 0.93 + 0.09 * hash(floor(v_pos.xy / 1.5)) + 0.07 * sin(v_pos.x * 0.11 + 2.0 * sin(v_pos.y * 0.07)); // sedum: patchy, never one green
+    else if (v_col.b < 0.3 && v_col.b > v_col.r + 0.05) c = mix(v_col * 1.5, vec3(0.50, 0.55, 0.60), 0.20 + 0.1 * (dot(n, vec3(3.0, -2.0, 0.0)))) * (1.0 + 0.35 * max(line(dot(v_pos.xy, vec2(0.8763, -0.4818)) / 3.05, 0.05), line(dot(v_pos.xy, vec2(0.4818, 0.8763)) / 3.05, 0.05))); // dark glass panes
+  }
   c = mix(c, vec3(0.66, 0.71, 0.76) * l, u_mute);
   o = vec4(c, u_alpha);
 }`;

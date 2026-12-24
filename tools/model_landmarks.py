@@ -26,28 +26,36 @@ GRASS = (104, 160, 84)
 # ------------------------------------------------------------------ Manhattan
 @nyc('Javits Center', -74.002357, 40.757776, -28.8)
 def javits(m):
-    # The LiDAR has every roof flat to its edge, at 21, 24, 31, 40 and 55 m: crisp steps with a thin bevel, one crystal and not a pile of boxes
-    g, met, pale = (52, 112, 98), (176, 186, 188), (204, 208, 206)
+    # The roof is read from above: heights and reflectivity off the LiDAR (every step flat to its edge, at 21, 31, 40 and 55 m), its colours off
+    # Sentinel-2 passes of 2023-25: a sedum field, a white membrane round it with rows of air handlers, dark glass on the palace.
+    # (The extension of 2021 to the north is another building and is not modelled.)
+    g, pale, white, unit, path = (52, 112, 98), (204, 208, 206), (232, 228, 216), (188, 192, 192), (150, 152, 138)
+    dark, sed = (50, 54, 65), (92, 132, 66)
     R = lambda *a: Polygon(rect(*a)); U = lambda *a: unary_union([R(*q) for q in a])
-    hall = Polygon([(-111, -152), (85, -152), (85, 153), (-57, 153), (-57, 126), (-111, 126)])
-    m.slab(hall, 0, 21, g, met, 2.4, corner=2)
-    for u in (-94.5, 45):                                                                                  # the raised glazed strips over the concourses, a lantern to each bay
-        for k in range(-5, 6):
-            v = -13 + 27.4 * k
-            if -146 < v < 122 and not (-103 < v < 8): m.slab(R(u - 8, u + 8, v - 9, v + 9), 21, 24, g, met, 1.5)
-    for u in (-67, -40, -12, 15): m.slab(R(u - 8, u + 8, -142, -127), 21, 24, g, met, 1.5)
-    m.slab(U((-80, 26, -84, -26)), 21, 24.2, g, met, 1.5)
-    greens = [(116, 132, 92), (122, 136, 96), (112, 128, 90), (126, 138, 100)]                               # the sedum roof, a bay at a time, between its walkways and air handlers
-    for a in range(5):
-        for b in range(11):
-            u0, v0 = -82 + a * 23.2, -140 + b * 27.4
-            if v0 + 25 > -88 and v0 < -22 or u0 + 21.4 > 35: continue
-            if v0 + 25.6 > 124 and u0 < -58 or v0 < -120: continue
-            m.box(u0, u0 + 21.6, v0, min(v0 + 25.6, 150), 21, 21.4, pale, greens[(a * 3 + b * 5) % 4])
-            if (a + b) % 2 == 0: m.box(u0 + 7, u0 + 15, v0 + 9, v0 + 14, 21.4, 24, (214, 216, 214), (190, 194, 194))
-    m.slab(U((25.5, 111, -97.5, -12.5), (54, 84.5, -125, 15), (-82, 27, -70, -40), (-111.6, -80, -97, -12)), 0, 31, g, met, 2.6)     # the galleria, the river pavilion, the foot of the palace
-    m.slab(U((25.5, 111, -70, -40), (54, 84.5, -97.5, -12.5)), 0, 40.5, g, met, 2.6); m.slab(R(-111.6, -80, -70, -40), 0, 40.5, g, met, 2.6)
-    m.slab(R(54, 84.5, -70, -40), 0, 54, g, met, 2.6); m.hip(58, 80.5, -66, -44, 54, 55.6, met, 9)
+    m.slab(Polygon([(-111, -152), (85, -152), (85, 153), (-57, 153), (-57, 126), (-111, 126)]), 0, 21, g, white, 1.2, corner=2)
+    def green(ring, z): m.cap(ccw(ring), z + 0.3, sed)
+    green([(-81, -23), (24, -23), (26, -6), (36, 2), (36, 149), (-53, 149), (-53, 122), (-81, 122)], 21)
+    green([(-81, -149), (33, -149), (33, -106), (24, -100), (22, -88), (-81, -88)], 21)
+    green(rect(55, 82, 18, 149), 21); green(rect(55, 81, -149, -129), 21); green(rect(-79, 23, -67, -43), 31); green(rect(-108, -84, -36, -16), 31); green(rect(-108, -84, -94, -74), 31)
+    for a in ((-19.5, -18.7, -23, 149), (-81, 36, 69.6, 70.6)): m.cap(rect(*a), 21.6, path)
+    def ahu(u, v, w, d, h, z=21): m.box(u - w / 2, u + w / 2, v - d / 2, v + d / 2, z, z + h, unit, (214, 216, 214))
+    for u in (-68, -41, -14, 14):
+        for v in (138, 111, 83, 56, 28, 0.5, -110, -131):
+            if not (v == 138 and u == -68): ahu(u, v, 10, 3.6, 2.4)
+    for v in (117, 110.5, 105, 99.5, 90, 83.5, 78, 62, 56, 50.5, 44, 34.5, 28, 22, 16, 7, 0.5, -5.5, -103, -108.5, -114.5, -120, -130.5, -137, -142.5): ahu(-94, v, 13, 3.4, 3.4)
+    for v0 in (138, 111, 83, 56, 28, 1, -108, -137): [ahu(43, v0 + d, 10, 3, 2.8) for d in (0, -7)]
+    for v in (-27, -35, -75, -82): [ahu(u, v, 11, 3, 2.8) for u in (-67, -52, -38, -24, -9, 4)]
+    for *q, h in ((25.5, 111, -97.5, -12.5, 31), (54, 84.5, -125, 15, 31), (-82, 27, -70, -40, 31), (-111.6, -80, -97, -12, 31), (25.5, 111, -70, -40, 40.5), (54, 84.5, -97.5, -12.5, 40.5), (-111.6, -80, -70, -40, 40.5), (54, 84.5, -70, -40, 55)):
+        m.slab(R(*q), 0, h, g, white, 1.8, corner=1.6)
+    U, V = (25.5, 54, 84.5, 111), (-125, -97.5, -70, -40, -12.5, 15)
+    for a in range(3):                                                                                       # each bay of the palace has a very shallow pyramid of dark glass for a roof
+        for b in range(5):
+            if a != 1 and b in (0, 4): continue
+            h = (31, 40.5, 55)[(a == 1) + (b == 2)] if b not in (0, 4) else 31
+            e = 1.9; r = ccw(rect(U[a] + e, U[a + 1] - e, V[b] + e, V[b + 1] - e)); c = ((U[a] + U[a + 1]) / 2, (V[b] + V[b + 1]) / 2, h + 1.7)
+            for p, q in zip(r, r[1:] + r[:1]): m.face([(*p, h + 0.15), (*q, h + 0.15), c], dark)
+    r = ccw(rect(-109.7, -81.9, -68.1, -41.9))
+    for p, q in zip(r, r[1:] + r[:1]): m.face([(*p, 40.65), (*q, 40.65), (-95.8, -55, 42.2)], dark)
     m.box(110, 124, -72, -38, 6, 6.9, pale); [m.box(122, 122.6, v, v + 0.6, 0, 6, pale) for v in (-71, -63, -55, -47, -39)]    # the canopy on Eleventh Avenue
     m.best((1, 0.75), (66, -40), 175, 66)
     m.box(84.6, 86.4, -150, -100, 4.4, 5.2, pale); m.box(84.6, 86.4, 18, 150, 4.4, 5.2, pale)
