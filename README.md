@@ -811,6 +811,10 @@ Newark City Hall, Hoboken Terminal, Boardwalk Hall, Nassau Hall, Old Queens, New
   `AT` never applied before: its lines were indented out of the loop.
 - **Modelled with them**: Four World Trade Center, 30 Hudson Street, National Newark Building, Hudson County Courthouse, Newark Public Library. Masses are LiDAR's (2017 for the first, 2014 for the rest). There is no photo of any of the five,
   so colours, windows, columns, arches and ornament are guesses. The courthouse's terrace stands for the hill on its Newark Avenue side.
+- **Chelsea Market** (63 in the quiz) replaces the city model's shape, which had the masses but no walls. Roofs, yard, High Line passage and the 15th Street bridge are the 2017 LiDAR's; the Ninth Avenue corner follows its photo.
+  Guesses: windows on 15th, 16th and Tenth away from that corner, and how the High Line's openings look.
+- **Leave the city's shapes alone**: 24 quiz towers and landmarks (Flatiron, Grand Central, St. Patrick's, the Public Library, City Hall, Trinity...) are cut from NYC Planning's 3D Model by Community District. Their outlines and roofs are surveyed:
+  to improve one, add windows, columns and doors onto that shape; do not redraw it.
 - **Waiting for photos**: 30 Hudson Yards (under cranes at 208 m in the 2017 LiDAR) and 270 Park Avenue (newer than both flights; `data/landmark-meshes.json` still has the old Union Carbide tower there as a background block).
 - **Still plain blocks**: Frick (its photo is of the indoor court), Gracie Mansion (no photo).
 - In the game a landmark's neighbourhood fence is 3 m high (55 m hid the low ones), and see-through neighbours no longer show their insides.

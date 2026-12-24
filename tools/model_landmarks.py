@@ -753,6 +753,54 @@ def wtc4(m):
     m.best((-1, -0.35), (0, 0), 290, 64)
 
 
+@nyc('Chelsea Market', -74.00605, 40.74245, -29)                                                              # Ninth Avenue is at u = 117, Tenth at -128; 15th Street at v = -22.5, 16th at 43
+def chelsea(m):
+    br, br2, tr, rf, win, brz, dk = (136, 90, 78), (108, 70, 62), (216, 202, 172), (148, 142, 136), (66, 76, 88), (104, 152, 142), (44, 46, 52)
+    S, N = -22.5, 43
+    def front(p, q, H, bay=6.1, z0=7.6, floor=4.4, attic=False, col=br2):
+        """Factory walls: brick piers, a wide window in each bay, a light belt over the shops and a light top."""
+        L = math.dist(p, q); n = max(1, round(L / bay)); w = L / n; top = H - (4.6 if attic else 1.4)
+        for i in range(n):
+            c = w * (i + 0.5); m.panel(p, q, c - w * 0.33, c + w * 0.33, 0.6, 5.2, win, 0.06); z = z0
+            while z + 2.7 < top: m.panel(p, q, c - w * 0.32, c + w * 0.32, z, z + 2.6, win, 0.06); m.panel(p, q, c - 0.12, c + 0.12, z, z + 2.6, col, 0.12); z += floor
+            if attic: [m.panel(p, q, c + x - 0.55, c + x + 0.55, H - 3.2, H - 1.8, win, 0.06) for x in (-1.6, 0, 1.6)]
+        for i in range(n + 1): m.panel(p, q, max(0, w * i - 0.55), min(L, w * i + 0.55), 6.6, H, br, 0.4)
+        m.panel(p, q, 0, L, 5.9, 6.6, tr, 0.45); m.panel(p, q, 0, L, H - 0.8, H, tr, 0.5)
+        if attic: m.panel(p, q, 0, L, H - 4.6, H - 3.9, tr, 0.5)
+    # the old bakery buildings, as the scan has their roofs, round a narrow yard
+    m.box(-128, -112, 14.5, N, 0, 28, br, rf); m.box(-112, -66, S, N, 0, 32, br, rf)
+    m.box(-66, 3, 13, 34.5, 0, 37.8, br, rf); m.box(-66, 3, 34.5, N, 0, 35, br, rf); m.box(-66, 4, S, 3, 0, 27.4, br, rf); m.box(-62, -52, -12, 2, 27.4, 37, br2, rf); m.box(-66, 3, 3, 13, 0, 6.6, br2, rf)
+    m.box(4, 85, S, 8, 0, 32.2, br, rf); m.box(3, 47, 8, N, 0, 31.8, br, rf); m.box(47, 80, 8, N, 0, 28, br, rf); m.box(80, 117, 12.6, 29, 0, 14.6, br, rf); m.box(80, 100, 29, N, 0, 8, br, rf); m.box(100, 117, 29, N, 0, 11.8, br, rf)
+    m.box(14, 26, -16, -10, 32.2, 37.2, br2, rf); m.box(-100, -92, 18, 30, 32, 36.8, br2, rf)
+    front((-112, S), (-66, S), 32); front((-66, S), (4, S), 27.4); front((4, S), (85.5, S), 32.2); front((-66, N), (-112, N), 32); front((3, N), (-66, N), 35); front((47, N), (3, N), 31.8); front((80, N), (47, N), 28)
+    front((117, 12.6), (117, 29), 14.6); front((117, 29), (117, N), 11.8)
+    # the High Line goes through the Tenth Avenue end, above the street floor
+    m.box(-128, -112, S, 14.5, 0, 6.4, br, rf); m.box(-128, -112, S, 14.5, 14.2, 28, br, rf); m.box(-128, -125.5, S, 14.5, 6.4, 14.2, br); m.box(-128, -112, 14.4, 14.6, 6.4, 14.2, dk); m.box(-125.5, -112.2, S, 14.4, 6.4, 7.4, (150, 156, 140))
+    front((-128, N), (-128, S), 28); m.panel((-112, N), (-128, N), 0.4, 13.6, 6.6, 14.2, dk, 0.55); m.panel((-112, N), (-128, N), 0, 16, 26.6, 28, tr, 0.4); m.panel((-128, S), (-112, S), 0, 16, 26.6, 28, tr, 0.4); m.panel((-128, S), (-112, S), 0, 16, 14.2, 15, tr, 0.4)
+    for z in (16.4, 20.8): [m.panel(p, q, s - 1.8, s + 1.8, z, z + 2.6, win, 0.06) for p, q in (((-128, S), (-112, S)), ((-112, N), (-128, N))) for s in (2.8, 8, 13.2)]
+    m.box(-57, -52, -38.5, S, 16, 21, (112, 128, 126), rf)                                                    # the bridge over 15th Street
+    # the block on Ninth Avenue, with its corner tower
+    m.box(85.5, 117, S, 12.6, 0, 40.4, br, rf); T = 110.2; V = S + 6.8
+    front((85.5, S), (T, S), 40.4, attic=True); front((85.5, 12.6), (85.5, S), 40.4, z0=34, attic=True); front((117, 12.6), (85.5, 12.6), 40.4, z0=16.4, attic=True)
+    F = ((117, V), (117, 12.6)); L = 12.6 - V; n = 5; w = L / n; front(*F, 40.4, bay=w, attic=True)
+    for k in range(6):                                                                                         # bands of patinated brass bulging out over every other bay, staggered floor by floor
+        for i in range(n):
+            if (i + k) % 2: continue
+            z, K = 10.3 + 4.4 * k, 6; a, b_ = max(V, V + w * (i - 0.3)), min(12.6, V + w * (i + 1.3)); o = [(a + (b_ - a) * h / K, 117.45 + 1.15 * math.sin(math.pi * h / K)) for h in range(K + 1)]
+            for (v0, e0), (v1, e1) in zip(o, o[1:]): m.face([(e0, v0, z), (e1, v1, z), (e1, v1, z + 1.9), (e0, v0, z + 1.9)], brz)
+            m.cap(ccw([(e, v) for v, e in o]), z + 1.9, brz); m.cap(ccw([(e, v) for v, e in o]), z, (78, 116, 108))
+    t = m.box(T, 117.7, S - 0.7, V, 0, 43.6, br, rf); m.cornice(t, 42.6, 1.1, 1.3, tr); m.cornice(t, 5.9, 1.2, 0.5, tr); m.box(T + 0.6, 117.1, S - 0.1, V - 0.6, 43.7, 44.6, tr, rf)
+    for p, q in ((t[0], t[1]), (t[1], t[2])):
+        L = math.dist(p, q); c = L / 2; m.arch(p, q, c, 2.8, 0.2, 5, dk, 0.1)
+        for z in (20.8, 25.2, 29.6, 34): m.panel(p, q, c - 1.7, c + 1.7, z, z + 2.6, win, 0.08)
+        for x in (-0.95, 0, 0.95): m.panel(p, q, c + x - 0.28, c + x + 0.28, 38.2, 41.2, win, 0.08)
+        for x in (-2.6, 2.6): m.panel(p, q, c + x - 0.18, c + x + 0.18, 7.1, 41.8, tr, 0.15)
+        m.panel(p, q, c - 1.8, c + 1.8, 8.4, 18.6, dk, 0.2); m.panel(p, q, c - 1.2, c + 1.2, 11, 11.7, (226, 222, 212), 0.26); m.panel(p, q, c - 1.2, c + 1.2, 13.2, 15, (226, 222, 212), 0.26)          # the banner
+    m.rod((114, S + 2.6, 44.6), (114, S + 2.6, 52), 0.22, 0.22, (170, 170, 172)); m.box(114, 116.4, S + 2.55, S + 2.65, 50.2, 51.7, (176, 62, 60))
+    m.box(117, 121.8, V + 1, 12, 5, 5.35, dk); [m.rod((117.3, v, 8.6), (121.4, v, 5.3), 0.12, 0.12, dk) for v in (V + 2.5, V + 10, V + 18, 10.5)]                    # the steel canopy
+    m.best((1, -0.95), (100, -8), 84, 62)
+
+
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
 def amnh(m):
     pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)

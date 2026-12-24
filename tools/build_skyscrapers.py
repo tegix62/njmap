@@ -67,6 +67,7 @@ LM = [
     ('David H. Koch Theater', 1964, "Philip Johnson's theater on the south side of the Lincoln Center plaza, home of the New York City Ballet", 'Columbus Ave & 63rd St', 'Lincoln Square'),
     ('Cooper Union', 1859, "Peter Cooper's free college, where Lincoln spoke in 1860, with a round elevator shaft built before there were elevators", 'Cooper Sq, 3rd Ave & 7th St', 'East Village'),
     ('Morgan Library', 1906, "J. P. Morgan's marble library, with an arched porch between two columns", 'Madison Ave & 36th St', 'Murray Hill'),
+    ('Chelsea Market', 1890, 'the old Nabisco bakery where the Oreo was invented, now a food hall, with the High Line running through its Tenth Avenue end', '9th Ave, 15th to 16th St', 'Chelsea'),
     ('Whitney Museum', 2015, "Renzo Piano's angular museum at the south end of the High Line", 'Gansevoort St & Washington St', 'Meatpacking District'),
     ('Javits Center', 1986, 'the glass-box convention center on the Hudson', '11th Ave & 36th St', 'Hudson Yards'),
     ("Macy's Herald Square", 1902, 'the flagship store, billed as the largest in the world', 'Broadway & 34th St', 'Herald Square'),
