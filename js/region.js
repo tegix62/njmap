@@ -13,6 +13,8 @@ export function activeRegion() {
 
 export function switchRegion(id) {
   store.set('region', id);
+  // the home page's choice is kept for the session and picks the map again on reload: it has to follow, or it would switch straight back
+  try { sessionStorage.setItem('njtf.entry', id === 'manhattan' ? 'nyc' : 'nj'); } catch { /* ignore */ }
   const u = new URL(location.href);
   u.searchParams.delete('region');
   location.replace(u.toString());
