@@ -439,6 +439,31 @@ def macys(m):
     m.best((1, -0.62), (56, 0), 150, 64)
 
 
+@nyc('Vessel', -74.00216, 40.753805, -29)
+def vessel(m):
+    """80 landings on 16 levels are five a level, 154 flights are about ten between two levels: every landing meets the ends of two on the next level,
+    which stand half a step round. The flights run about 4.8 m, so the landings grow longer as the ring widens from 15 m to the 46 m of its footprint."""
+    cu, tr = (204, 122, 82), (92, 84, 80)
+    N = 16; rise = 45.7 / N; R = lambda k: 7.6 + 13.6 * (k / N) ** 0.92; run = 4.9
+    at = lambda r, a, z: (r * math.cos(a), r * math.sin(a), z)
+    def deck(a0, a1, r0, r1, z0, z1, n):
+        """A piece of ring from angle a0 to a1, climbing z0 to z1: dark on top, polished copper on its sides and belly (the glass rails are left out)."""
+        w, t = 1.25, 1.25
+        for i in range(n):
+            f, g = i / n, (i + 1) / n; A, B = a0 + (a1 - a0) * f, a0 + (a1 - a0) * g; ra, rb = r0 + (r1 - r0) * f, r0 + (r1 - r0) * g; za, zb = z0 + (z1 - z0) * f, z0 + (z1 - z0) * g
+            if A > B: A, B, ra, rb, za, zb = B, A, rb, ra, zb, za
+            i0, o0, o1, i1 = at(ra - w, A, za), at(ra + w, A, za), at(rb + w, B, zb), at(rb - w, B, zb); lo = lambda p, d=t: (p[0], p[1], p[2] - d)
+            m.face([i0, o0, o1, i1], tr); m.face([lo(i1), lo(o1), lo(o0), lo(i0)], cu); m.face([lo(o0), lo(o1), o1, o0], cu); m.face([lo(i1), lo(i0), i0, i1], cu)
+    half = lambda k: max(0.6, (2 * math.pi * R(k) / 10 - run)) / 2 / R(k)
+    for k in range(1, N + 1):
+        z = rise * k
+        for i in range(5):
+            a = 2 * math.pi * (i + (k % 2) / 2) / 5; h = half(k) + 0.6 / R(k); deck(a - h, a + h, R(k), R(k), z, z, 3 if k > 7 else 2)
+            for d in (-1, 1):                                                                                  # the two flights down to the level below
+                b = a + d * math.pi / 5; e = half(k - 1) if k > 1 else -0.06; deck(a + d * half(k), b - d * e, R(k), R(k - 1), z, z - rise, 2)
+    m.foot.append(disc(0, 0, R(N) + 1.3, 20)); m.best((-0.6, -1), (0, 0), 0, 66)
+
+
 @nyc('Natural History Museum', -73.974122, 40.781308, -29)                                                   # u runs to Central Park West (the arch at u = 112), v north; 77th Street is at v = -93
 def amnh(m):
     pk, sh, lime, l2, red, cu, win, gravel = (206, 160, 142), (184, 138, 122), (234, 224, 206), (214, 202, 182), (166, 84, 70), (128, 186, 172), (92, 92, 100), (190, 184, 172)
@@ -690,6 +715,77 @@ def dakota(m):
         for s in S: a, b, c2 = f(s - 1.2, e + 1, -0.4), f(s + 1.2, e + 1, -0.4), f(s, 38.6, -0.4); g, h = f(s + 1.2, 36.4, -0.4), f(s - 1.2, 36.4, -0.4); m.face([a, b, g, c2, h], br); m.panel(p, q, s - 0.65, s + 0.65, e + 1.6, 36, win, -0.1); k = f(s, 38.6, -4); m.face([h, c2, k], rf); m.face([g, c2, k], rf); m.face([a, h, f(s - 1.2, 36.4, -3)], br); m.face([b, g, f(s + 1.2, 36.4, -3)], br)
     for u, v in ((-41, 41), (-27, 46), (-11, 40), (-7, 41), (-4, -6), (4, -6), (-41, 1), (-34, -9), (-12, -9), (-24, -6)): m.box(u - 0.8, u + 0.8, v - 1.4, v + 1.4, t - 2, 46.4, tr)     # the chimneys
     m.best((0.75, -1), (-16, 12), 88, 66)
+
+
+@tower('40 Wall Street', -74.00966, 40.70695, -36.5)                                                          # Wall Street is at v = -30, Pine Street at v = 30; heights from the 2017 LiDAR
+def wall40(m):
+    lm, br, sh, win, sp, cop, rf = (214, 206, 190), (208, 190, 162), (186, 168, 140), (82, 86, 92), (164, 148, 124), (122, 162, 146), (172, 166, 156)
+    def blk(u0, u1, v0, v1, z0, z1, c=br, base=0.0, skip=()):
+        r = m.box(u0, u1, v0, v1, z0, z1, c, rf); m.cornice(r, z1 - 1, 1, 0.35, sh)
+        for i, (p, q) in enumerate(zip(r, r[1:] + r[:1])):
+            d = math.dist(p, q); n = int((d - 1.6) // 3.3)
+            if n > 0 and z1 - max(z0, base) > 6: strips(m, p, q, max(z0, base) + 1, z1 - 2, n, 1.6, win, sp, 3.6, 0.8)
+    for u0, u1 in ((-25.5, -8), (5, 19)): blk(u0, u1, -30, -24, 0, 64, base=24); blk(u0 + (2 if u0 < 0 else 0), u1 - (0 if u0 < 0 else 2), -29, -24, 64, 78)      # the pavilions on Wall Street, the front set back between them
+    m.box(-8, 5, -30, -24, 0, 31, lm, rf)
+    F = ((-25.5, -30), (19, -30)); m.box(-25.6, 19.1, -30.2, -24, 0, 24, lm, rf)
+    F = ((-25.6, -30.2), (19.1, -30.2)); m.windows(*F, (12.4, 16.4, 20.2), 1.7, 2.6, 3.4, win, margin=1.2)
+    for k in range(8): m.arch(*F, 4 + 5.25 * k, 3.4, 0.6, 9.4, win)
+    m.cornice(rect(-25.6, 19.1, -30.2, -24), 10.6, 0.8, 0.4, sh); m.cornice(rect(-25.6, 19.1, -30.2, -24), 23.2, 0.8, 0.4, sh)
+    blk(-25.5, 19, -24, -19, 0, 95, base=64); blk(-25.5, -21, -19, -10, 0, 95, base=30)
+    for u0, u1, z in ((-50, -13, 45.6), (3, 17, 45.6), (-13, 3, 31.5)): blk(u0, u1, 24, 30, 0, z)                  # Pine Street, stepping up to the shaft
+    blk(-50, 17, 20, 24, 0, 85.6, base=46); blk(-50, -21, 7, 20, 0, 99, base=46); blk(-48, -23, 8.5, 16, 99, 107.4); blk(-15, 8, 14, 20, 0, 107.4, base=86); blk(-21, 17, 14, 20, 0, 98, base=86)
+    blk(-21, 18.5, -19, 15, 0, 128.8, base=24)
+    blk(-17, 13.5, -14, 15.2, 128.8, 204.8); c = (-1.7, 0.6)                                                     # the shaft and, set back on it, the start of the crown
+    blk(-14.6, 11.2, -12.4, 13.4, 204.8, 222)
+    sq = lambda h: rect(c[0] - h, c[0] + h, c[1] - h, c[1] + h)
+    for u, v in ((-15.6, -12.8), (12.2, -12.8), (12.2, 14), (-15.6, 14)): m.box(u - 1.2, u + 1.2, v - 1.2, v + 1.2, 204.8, 211, br); m.loft(rect(u - 1.2, u + 1.2, v - 1.2, v + 1.2), 211, rect(u - 0.1, u + 0.1, v - 0.1, v + 0.1), 214.5, cop)
+    P = [(12.9, 222), (12.2, 226.4), (8.6, 230.8), (6.2, 236.5), (4.2, 243.4), (2.9, 250)]                        # the copper pyramid, its slope as scanned
+    for (a, z0), (b, z1) in zip(P, P[1:]): m.loft(sq(a), z0, sq(b), z1, cop)
+    r = sq(12.5)
+    for p, q in zip(r, r[1:] + r[:1]):
+        for x in (6, 12.5, 19): m.panel(p, q, x - 0.9, x + 0.9, 222.6, 225.8, win, 0.5)
+    m.cap(sq(2.9), 250, cop); m.box(c[0] - 2.1, c[0] + 2.1, c[1] - 2.1, c[1] + 2.1, 250, 258, cop); m.allround(sq(2.1), (251,), 1, 5.4, 1.9, win, margin=0.2, least=3)
+    m.loft(sq(2.5), 258, sq(1), 263.5, cop); m.cap(sq(2.5), 258, cop); m.loft(sq(0.9), 263.5, sq(0.15), 282.6, cop); m.cap(sq(0.15), 282.6, cop)
+    m.best((0.45, -1), (-6, 0), 0, 0)
+
+
+@tower('56 Leonard', -74.00640, 40.71773, -29)                                                               # Leonard Street is at v = 12, Church Street at u = 33; the blocks at the top are where the 2017 LiDAR has them
+def leonard56(m):
+    import random
+    rnd = random.Random(56); con, gl, dk, rail = (212, 210, 204), (112, 134, 148), (70, 84, 96), (190, 200, 204)
+    def stack(u0, u1, v0, v1, z0, z1, fl, balc=1.5):
+        n = max(1, round((z1 - z0) / fl)); f = (z1 - z0) / n; g = rect(u0 + 1.3, u1 - 1.3, v0 + 1.3, v1 - 1.3); m.prism(g, z0, z1 - 0.1, gl)
+        for p, q in zip(g, g[1:] + g[:1]):
+            d = math.dist(p, q); k = max(1, round(d / 3.2)); [m.panel(p, q, d * i / k + 0.15, d * i / k + d / k * 0.42, z0, z1 - 0.3, dk, 0.12) for i in range(k)]
+        for i in range(n + 1):
+            z = z0 + i * f; m.box(u0 + 0.7, u1 - 0.7, v0 + 0.7, v1 - 0.7, z - 0.4, z, con)
+            if i == n or not balc: continue
+            for side in range(4):                                                                              # a balcony or two on every side, never above the last one
+                L = (u1 - u0) if side % 2 == 0 else (v1 - v0)
+                for _ in range(2 if L > 20 else 1):
+                    w = rnd.uniform(4.5, 8.5); a = rnd.uniform(0, max(0.1, L - w)); o = rnd.uniform(0.6, balc)
+                    r = [(u0 + a, u0 + a + w, v0 - o, v0 + 0.8), (u1 - 0.8, u1 + o, v0 + a, v0 + a + w), (u0 + a, u0 + a + w, v1 - 0.8, v1 + o), (u0 - o, u0 + 0.8, v0 + a, v0 + a + w)][side]
+                    m.box(*r, z - 0.4, z, con)
+                    if z > 10: m.box(*r, z, z + 1.05, rail)
+    m.box(-6, 22, -19, 7.5, 0, 8, dk, con); m.box(22, 29.5, -19, -2, 0, 8, dk, con)
+    stack(-6, 30, -19.5, 8.3, 8, 181, 3.85)
+    # the penthouses, floor by floor pushed out of line: the outline from above is the scan's, which floor stands out over which is a guess
+    stack(-5.5, 31, -20.4, 9, 181, 185.7, 4.7, 2.2); last = None
+    for i in range(11):
+        z = 185.7 + 4.95 * i
+        while True:
+            a, b, c, d, e, f = (rnd.choice((0, 0, 2.6, 4.8)) for _ in range(6))
+            if last is None or sum(abs(x - y) > 2 for x, y in zip((a, b, c, d, e, f), last)) >= 4: break
+        last = (a, b, c, d, e, f); hi = z + 4.95
+        stack(-6 + a, 24 - b, -20.4 + c, (8.6 if hi < 224 else 4) - d, z, hi, 4.95, 0)
+        if hi < 237: stack(17, 31 - e * 0.8, -20.4 + f, -8.2 - (2 if hi > 212 else 0), z, hi, 4.95, 0)
+        elif hi < 242: stack(14, 28.4, -19.8 + f * 0.5, 1.6, z, hi, 4.95, 0)
+        if 224 <= hi < 242: stack(7 + a * 0.5, 21 - b * 0.5, -2, 8.2, z, hi, 4.95, 0)
+    stack(-0.6, 16, -19.8, 0, 240.15, 245.2, 5.05, 0)
+    m.box(4, 13, -13, -5, 245.2, 248.6, con)
+    prof = [(1.2, 0.05), (3.6, 0.5), (4.6, 2), (4.4, 3.8), (3, 5.6), (1, 6.6), (0.05, 6.8)]                       # Anish Kapoor's mirrored bean, squeezed under the corner
+    m.rev(27.4, 4, [(r, z, (196, 202, 208)) for r, z in prof], 16)
+    m.best((0.75, 1), (12, -6), 0, 0)
 
 
 # ------------------------------------------------------------------ New Jersey

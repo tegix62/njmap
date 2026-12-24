@@ -40,6 +40,8 @@ S = [
     ('Waldorf Astoria', (-73.97341, 40.75653), 191, 1931, 'Art Deco twin-towered hotel, a block of Park Avenue', 'Park Ave & 50th St', 'Midtown East'),
     ('Municipal Building', (-74.00440, 40.71270), 178, 1914, 'a Beaux-Arts tower topped by a gold statue, with an arch for the street', 'Centre St & Chambers St', 'Civic Center'),
     ('53 West 53rd', (-73.97790, 40.76170), 320, 2019, 'a faceted tower of diagonal braces rising from beside MoMA', 'W 53rd St, 5th Ave to 6th Ave', 'Midtown'),
+    ('40 Wall Street', (-74.00966, 40.70695), 283, 1930, 'a green copper pyramid with a spire, for a few weeks of 1930 the tallest building in the world', 'Wall St, William St to Nassau St', 'Financial District'),
+    ('56 Leonard', (-74.00631, 40.71763), 250, 2017, 'Herzog & de Meuron\'s "Jenga" tower, glass boxes stacked out of line', 'Leonard St & Church St', 'Tribeca'),
 ]
 
 
@@ -70,6 +72,7 @@ LM = [
     ('Oculus', 2016, "Santiago Calatrava's white-ribbed transit hall at the World Trade Center, like a bird taking off", 'Church St & Fulton St', 'Financial District'),
     ('Washington Square Arch', 1895, "Stanford White's marble arch, a hundred years after Washington became president", '5th Ave & Washington Square North', 'Greenwich Village'),
     ('Cathedral of St. John the Divine', 1899, 'the giant Episcopal cathedral begun in 1892 and still unfinished', 'Amsterdam Ave & 112th St', 'Morningside Heights'),
+    ('Vessel', 2019, "Thomas Heatherwick's copper-colored honeycomb of stairs, 154 flights and 80 landings", 'Hudson Yards, 10th Ave & 33rd St', 'Hudson Yards'),
     ('Stock Exchange', 1903, 'the marble temple front of the NYSE, six Corinthian columns under a pediment', 'Broad St & Wall St', 'Financial District'),
     ('Federal Hall', 1842, 'a Greek temple of a custom house, where Washington was sworn in on this spot in 1789', 'Wall St & Nassau St', 'Financial District'),
 ]
