@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""A LiDAR height map round a New Jersey landmark, turned to its own axis: the drawing tools/model_landmarks.py is measured from.
+"""A LiDAR height map round a landmark, turned to its own axis: the drawing tools/model_landmarks.py is measured from.
 
   python3 tools/lidar_heightmap.py "Nassau Hall" USGS_LPC_DE_DelawareValley_HD_2015_LAS_2017 17.2 40 [folder]
-      name, EPT set on usgs-lidar-public, the axis in degrees anticlockwise from east, half the width in metres.   Writes hm-<name>.png and .npy
+      name, EPT set on usgs-lidar-public, the axis in degrees anticlockwise from east, half the width in metres.   AT=lon,lat for a place of your own.   Writes hm-<name>.png and .npy
 Needs: pip install numpy matplotlib "laspy[lazrs]" pyproj
 """
 import os
 import sys,re,json,math,numpy as np;ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,os.path.join(ROOT,'tools'));import ept_read as E
 import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
 n,ds,ang,R=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]);OUT=sys.argv[5] if len(sys.argv)>5 else '.';slug=re.sub(r'\W+','-',n).lower()
-l=next(x for x in json.load(open(os.path.join(ROOT,'data/nj-landmarks.json'))) if x['n']==n);lo,la=l['p']
+every=[x for f in ('nj-landmarks.json','landmarks.json','skyscrapers.json') for x in json.load(open(os.path.join(ROOT,'data',f))) if isinstance(x,dict)]+[{'n':t['n'],'p':[t['lon'],t['lat']]} for t in json.load(open(os.path.join(ROOT,'data/landmark-meshes.json')))['t']]
+lo,la=[float(q) for q in os.environ['AT'].split(',')] if os.environ.get('AT') else next(x for x in every[::-1] if x['n']==n and 'p' in x)['p']
 X,Y,Z,C,k=E.points(ds,lo,la,R*1.42/math.cos(math.radians(la)));print(n,ds,len(X),k)
 if len(X):
     cx,cy=E.merc(lo,la);f=math.cos(math.radians(la));x=(X-cx)*f;y=(Y-cy)*f

@@ -20,14 +20,51 @@ void main() {
   gl_Position = u_matrix * vec4(p, 1.0);
 }`;
 export const FS = `#version 300 es
-precision mediump float;
+precision highp float; // (the shading comes from differences of position: half precision shows as noise)
 in vec3 v_col;
 in vec3 v_pos;
 uniform float u_alpha;
 uniform float u_mute;
 uniform float u_gain; // the hand-made models carry their real colours: shown a little brighter than the survey's
 uniform vec3 u_pat; // wall pattern: x kind (0 none, 1 diagrid), y metres across, z metres up
+uniform vec3 u_eye; // where the camera is, in the model's metres (for what the glass reflects)
 out vec4 o;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 437.5); }
+// how much of this pixel a line of width w covers, the lines one unit apart: thin ones fade with distance and never shimmer
+float line(float x, float w) {
+  float f = max(fwidth(x), 1e-4), k = max(w, f);
+  return (1.0 - smoothstep(k * 0.5 - f * 0.5, k * 0.5 + f * 0.5, 0.5 - abs(fract(x) - 0.5))) * w / k;
+}
+// 6, 7: a glass wall. It reflects the sky above and the street below, shows the inside behind (6: deep halls, the
+// Javits), and has a fine frame of u_pat.y by u_pat.z metres. Its own colour (v_col) is the tint.
+vec3 glass(vec3 n) {
+  vec3 e = normalize(u_eye - v_pos);
+  if (dot(n, e) < 0.0) n = -n;
+  vec3 a = abs(n.z) > 0.95 ? vec3(0.87, -0.48, 0.0) : normalize(vec3(-n.y, n.x, 0.0)), b = cross(n, a); // along and up the pane
+  if (b.z < 0.0) b = -b;
+  vec2 q = vec2(dot(v_pos, a), abs(n.z) < 0.05 ? v_pos.z : dot(v_pos, b)), g = q / u_pat.yz;
+  float cs = max(dot(n, e), 0.12);
+  vec3 r = reflect(-e, normalize(n + 0.012 * (vec3(hash(floor(g)), hash(floor(g) + 7.0), hash(floor(g) + 3.0)) - 0.5))); // no two panes hang quite alike
+  vec3 hit = v_pos + r * (55.0 / max(length(r.xy), 0.15));                          // what it mirrors: a street away stand other buildings...
+  float along = dot(hit.xy, a.xy) / 17.0, id = floor(along), top = 12.0 + 62.0 * hash(vec2(id, 3.0)) * hash(vec2(id, 11.0));
+  float cloud = 0.5 + 0.3 * sin(r.x * 6.0 + r.z * 9.0 + 1.7 * sin(r.y * 5.0)) + 0.2 * sin(r.y * 13.0 - r.z * 7.0);
+  vec3 sky = mix(vec3(0.80, 0.87, 0.92), vec3(0.42, 0.60, 0.80), smoothstep(0.0, 0.8, r.z + 0.25 * cloud));   // ...and the sky over them
+  vec3 town = mix(vec3(0.24, 0.30, 0.33), vec3(0.50, 0.57, 0.60), hash(vec2(id, 5.0))) * (0.8 + 0.2 * step(0.35, fract(hit.z / 3.6)));
+  vec3 street = mix(vec3(0.55, 0.63, 0.65), vec3(0.64, 0.71, 0.72), hash(floor(hit.xy / 9.0)));
+  vec3 mirror = n.z > 0.3 || hit.z > top ? sky : mix(street, town, smoothstep(-45.0, 5.0, hit.z));
+  float low = 1.0 - clamp(v_pos.z / 34.0, 0.0, 1.0);
+  vec3 inside = v_col * (0.72 + 0.62 * low);                                         // the lit halls show through near the ground
+  if (u_pat.x < 6.5) {
+    vec2 w = q - 7.0 * vec2(dot(e, a), dot(e, b)) / cs;                               // floors and columns stand well behind the glass, and slide as you move
+    inside *= 1.0 - 0.45 * line(w.y / 9.1, 0.10) - 0.3 * line(w.x / 9.1, 0.07);
+    inside += 0.10 * low * step(0.55, hash(floor(w / vec2(4.5, 9.1))));
+  }
+  float sun = 0.84 + 0.24 * abs(dot(n, normalize(vec3(-0.45, -0.55, 0.7))));
+  float k = clamp(0.34 + 0.6 * pow(1.0 - cs, 3.0) + 0.25 * clamp(v_pos.z / 55.0, 0.0, 1.0) + (n.z > 0.3 ? 0.2 : 0.0), 0.0, 0.92);
+  vec3 c = mix(inside, mirror, k) * sun * (1.0 + 0.3 * smoothstep(0.1, 0.8, e.z));   // (seen from the air it would sink into the dark: a little more light)
+  float m = max(line(g.x, 0.045), line(g.y, 0.045)), mm = max(line(g.x / 3.0, 0.03), line(g.y / 3.0, 0.03));
+  return mix(c, vec3(0.13, 0.19, 0.20), 0.5 * m + 0.25 * mm);
+}
 void main() {
   vec3 n = normalize(cross(dFdx(v_pos), dFdy(v_pos)));
   float l = 0.5 + 0.5 * abs(dot(n, normalize(vec3(-0.45, -0.55, 0.7)))); // flat shading, brighter on roofs and the sunny sides
@@ -63,14 +100,8 @@ void main() {
       c *= 1.0 + 0.12 * step(0.3, fract(v)) * step(0.14, fract(u)); // the glass a little lighter
     }
   }
-  if (u_pat.x > 5.5 && v_col.b > v_col.r + 0.1 && n.z * n.z < 0.8) { // 6: a curtain wall, its frame drawn on whatever is glass (the Javits)
-    float s = dot(v_pos.xy, normalize(vec2(-n.y, n.x)));
-    float u = s / u_pat.y, v = v_pos.z / u_pat.z;
-    float du = 0.5 - abs(fract(u) - 0.5), dv = 0.5 - abs(fract(v) - 0.5);
-    float fu = fwidth(u), fv = fwidth(v);
-    float k = max((1.0 - smoothstep(0.05, 0.05 + fu, du)) * (1.0 - smoothstep(0.3, 0.7, fu)), (1.0 - smoothstep(0.05, 0.05 + fv, dv)) * (1.0 - smoothstep(0.3, 0.7, fv)));
-    c = mix(c * (0.92 + 0.16 * fract(sin(dot(floor(vec2(u, v)), vec2(12.9, 78.2))) * 437.5)), vec3(0.74, 0.82, 0.82) * l, 0.6 * k); // (no two panes reflect quite the same sky)
-  }
+  if (u_pat.x > 5.5 && v_col.b > v_col.r + 0.1) c = glass(n);
+  else if (u_pat.x > 5.5 && u_pat.x < 6.5 && abs(n.z) > 0.95 && v_col.g < v_col.b + 0.02) c *= 1.0 - 0.13 * max(line(dot(v_pos.xy, vec2(0.8763, -0.4818)) / 3.05, 0.06), line(dot(v_pos.xy, vec2(0.4818, 0.8763)) / 3.05, 0.06)); // its roof panels
   c = mix(c, vec3(0.66, 0.71, 0.76) * l, u_mute);
   o = vec4(c, u_alpha);
 }`;
@@ -84,7 +115,14 @@ export const PATTERN = {
   'Chanin Building': [2, 2.2, 0.2],
   '432 Park Avenue': [3, 4.6, 0],
   'Seagram Building': [4, 1.7, 4.1],
-  'Javits Center': [6, 5, 5],
+  'Javits Center': [6, 3.05, 3.05],
+  'United Nations': [7, 1.45, 3.7],
+};
+/** Where the eye stands in the model's own metres: the point the projection sends to x = y = w = 0. */
+const eyeOf = (m) => {
+  const row = (r) => [m[r], m[4 + r], m[8 + r]], x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const A = row(0), B = row(1), C = row(3), bc = x(B, C), ca = x(C, A), ab = x(A, B), d = A[0] * bc[0] + A[1] * bc[1] + A[2] * bc[2];
+  return [0, 1, 2].map((i) => -(m[12] * bc[i] + m[13] * ca[i] + m[15] * ab[i]) / d);
 };
 const NOPAT = [0, 1, 1];
 export const MODEL_GAIN = 1.22;
@@ -156,7 +194,7 @@ export function createMeshLayer(map, files = ['data/tower-meshes.json', 'data/la
       loc = {
         pos: gl.getAttribLocation(prog, 'a_pos'), col: gl.getAttribLocation(prog, 'a_col'),
         matrix: gl.getUniformLocation(prog, 'u_matrix'), sq: gl.getUniformLocation(prog, 'u_sq'),
-        pat: gl.getUniformLocation(prog, 'u_pat'), alpha: gl.getUniformLocation(prog, 'u_alpha'), mute: gl.getUniformLocation(prog, 'u_mute'), gain: gl.getUniformLocation(prog, 'u_gain'),
+        pat: gl.getUniformLocation(prog, 'u_pat'), alpha: gl.getUniformLocation(prog, 'u_alpha'), mute: gl.getUniformLocation(prog, 'u_mute'), gain: gl.getUniformLocation(prog, 'u_gain'), eye: gl.getUniformLocation(prog, 'u_eye'),
       };
       api.ok = true;
       for (const t of api.towers) upload(t);
@@ -179,7 +217,9 @@ export function createMeshLayer(map, files = ['data/tower-meshes.json', 'data/la
         // over relief (New Jersey's landmark game) it stands on the highest ground under it, its foundations reaching down the slope
         const lift = map.terrain ? Math.max(...(t.mute > 0 ? t.under.slice(0, 1) : t.under).map((p) => map.queryTerrainElevation(p) || 0)) : 0;
         const model = new Float64Array([s, 0, 0, 0, 0, -s, 0, 0, 0, 0, s, 0, mc.x, mc.y, mc.z + lift * s, 1]);
-        gl.uniformMatrix4fv(loc.matrix, false, new Float32Array(mul(main, model)));
+        const mvp = mul(main, model);
+        gl.uniformMatrix4fv(loc.matrix, false, new Float32Array(mvp));
+        if ((PATTERN[t.n] || NOPAT)[0] > 5.5) gl.uniform3fv(loc.eye, eyeOf(mvp));
         gl.uniform3fv(loc.pat, PATTERN[t.n] || NOPAT);
         gl.uniform1f(loc.gain, t.gain);
         gl.uniform1f(loc.alpha, t.alpha);
@@ -232,7 +272,7 @@ export function createMeshLayer(map, files = ['data/tower-meshes.json', 'data/la
     for (const t of data.t) {
       const under = [[t.lon, t.lat], ...((meshInfo({ t: [t] })[0].ring || []).filter((_, i, a) => i % Math.ceil(a.length / 12) === 0))];
       const mc = window.maplibregl.MercatorCoordinate.fromLngLat([t.lon, t.lat], 0);
-      api.towers.push({ n: t.n, lon: t.lon, lat: t.lat, h: t.h, gain: t.src === 'model' ? MODEL_GAIN : 1, alpha: 1, mute: 0, hidden: false, under, model: t.src === 'model', w: 2 * Math.max(0, ...under.map((p) => Math.hypot((p[0] - t.lon) * 84200, (p[1] - t.lat) * 111000))), merc: { x: mc.x, y: mc.y, z: mc.z, s: mc.meterInMercatorCoordinateUnits() }, raw: { p: b64(t.p), c: b64(t.c), i: b64(t.i) } });
+      api.towers.push({ n: t.n, lon: t.lon, lat: t.lat, h: t.h, gain: t.src === 'model' ? MODEL_GAIN : 1, alpha: 1, mute: 0, hidden: false, under, model: t.src === 'model', look: t.look || null, w: 2 * Math.max(0, ...under.map((p) => Math.hypot((p[0] - t.lon) * 84200, (p[1] - t.lat) * 111000))), merc: { x: mc.x, y: mc.y, z: mc.z, s: mc.meterInMercatorCoordinateUnits() }, raw: { p: b64(t.p), c: b64(t.c), i: b64(t.i) } });
     }
     if (!map.getLayer(api.id)) map.addLayer(layer, beforeId);
     return api.names();

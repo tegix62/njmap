@@ -43,7 +43,7 @@ class Model:
     def __init__(self, name, lon, lat, ang=0.0, at=(0.0, 0.0)):
         self.n, self.lon, self.lat, self.at = name, lon, lat, at
         self.c, self.s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-        self.v, self.vi, self.cols, self.tri, self.foot = [], {}, [], [], []
+        self.v, self.vi, self.cols, self.tri, self.foot = [], {}, [], [], []; self.look = None
 
     def uv(self, x, y):
         """Metres east and north of the place -> this model's u, v."""
@@ -108,6 +108,22 @@ class Model:
         a, b = chamfer(u0, u1, v0, v1, c), chamfer(u0 + inset, u1 - inset, v0 + inset, v1 - inset, c * 0.6)
         if z0 < 1: self.foot.append(a)
         self.loft(a, z0, a, z1 - drop, col); self.loft(a, z1 - drop, b, z1, slope); self.cap(b, z1, top)
+
+    def slab(self, g, z0, z1, col, top, bevel=2.0, slope=None, corner=None):
+        """Walls and a flat roof over a shape (shapely, any outline), its corners cut and its top edge bevelled at 45 degrees."""
+        c = bevel * 0.8 if corner is None else corner
+        if c: g = g.buffer(-c, join_style=2).buffer(c, join_style=3)
+        for q in getattr(g, 'geoms', [g]):
+            r = ccw([(round(x, 3), round(y, 3)) for x, y in q.simplify(0.05).exterior.coords[:-1]])
+            if z0 < 1: self.foot.append(r)
+            self.loft(r, z0, r, z1 - bevel, col)
+            if not bevel: self.cap(r, z1, top); continue
+            n = Polygon(r).buffer(-bevel, join_style=2, mitre_limit=20)
+            for i in getattr(n, 'geoms', [n]):
+                k = ccw(list(i.exterior.coords)[:-1]); self.cap(k, z1, top)
+                pts = r + k; low = len(r)
+                idx = earcut.triangulate_float64(np.array(pts, float), np.array([low, len(pts)], np.uint32))
+                for t in range(0, len(idx), 3): self.face([(*pts[j], z1 - bevel if j < low else z1) for j in idx[t:t + 3]], slope or col)
 
     def rev(self, cu, cv, prof, n=24, turn=0.0):
         """Turned on a lathe: prof is [(radius, z, colour of the skin up to the next one), ...]."""
@@ -202,6 +218,13 @@ class Model:
         self.face([f(d * (1 - k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d * (1 + k) / 2, z0 + (z1 - z0) * 0.1, depth + OFF), f(d / 2, z0 + (z1 - z0) * (0.1 + k), depth + OFF)], field)
 
     # -- out
+    def best(self, side, about=(0, 0), wide=0, pitch=0):
+        """How the game first shows it: seen from the direction side (u, v), centred about (u, v), framed wide metres across (0: all of it),
+        from pitch degrees off straight down (0: as the rest; a low building shows its front from about 65)."""
+        t = lambda p: (p[0] * self.c - p[1] * self.s, p[0] * self.s + p[1] * self.c)
+        (x, y), (e, n) = t(about), t(side)
+        self.look = [round(x + self.at[0], 1), round(y + self.at[1], 1), round(math.degrees(math.atan2(-e, -n)) % 360), wide, pitch]
+
     def skirt(self, depth=14.0, col=(150, 146, 138)):
         """Foundations: the walls carried down below the ground, for a model that stands on sloping terrain."""
         g = unary_union([Polygon(r).buffer(0.05) for r in self.foot]).simplify(0.2)
@@ -217,5 +240,5 @@ class Model:
         fp = [(self.at[0] + u * self.c - v * self.s, self.at[1] + u * self.s + v * self.c) for u, v in list(g.exterior.simplify(1).coords)[:-1]]
         b64 = lambda a: base64.b64encode(a.tobytes()).decode()
         return {'n': self.n, 'lon': self.lon, 'lat': self.lat, 'h': round(float(V[:, 2].max()) / 10, 1), 'tris': len(self.tri),
-                'fp': [int(round(c * 10)) for p in fp for c in p], 'src': 'model',
+                'fp': [int(round(c * 10)) for p in fp for c in p], 'src': 'model', **({'look': self.look} if self.look else {}),
                 'p': b64(V.reshape(-1)), 'c': b64(np.array(self.cols, np.uint8).reshape(-1)), 'i': b64(np.array(self.tri, np.uint16).reshape(-1))}

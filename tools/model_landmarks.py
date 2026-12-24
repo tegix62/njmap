@@ -8,6 +8,8 @@ height maps (tools/lidar_heightmap.py), and the facade is set out from its photo
 and not as the shape: tracing its points gave lumps. Window counts and ornament are simplified.
 """
 import json, math, os, sys
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 from modelkit import Model, rect, disc, chamfer, squircle, ccw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,25 +26,31 @@ GRASS = (104, 160, 84)
 # ------------------------------------------------------------------ Manhattan
 @nyc('Javits Center', -74.002357, 40.757776, -28.8)
 def javits(m):
-    g, sl, fr, roof = (92, 134, 138), (132, 172, 176), (188, 198, 198), (146, 166, 116)      # dark green glass; the roof has been a meadow since 2014
-    hall = m.prism([(-111, -152), (85, -152), (85, 153), (-55, 153), (-58, 126), (-111, 126)], 0, 18, g, fr)
-    m.loft(ccw(hall), 18, ccw(hall), 21, fr)
-    m.cap([(-111, -152), (85, -152), (85, 153), (-55, 153), (-58, 126), (-111, 126)], 21, fr)
-    m.cap([(-88, 122), (-88, -8), (24, -8), (24, 16), (34, 24), (34, 148), (-51, 148), (-54, 122)], 21.4, roof)
-    m.cap([(-88, -146), (32, -146), (32, -128), (22, -90), (-88, -90)], 21.4, roof)
-    for v in (132, 105, 79, 51, 25): m.cbox(37, 52, v - 7, v + 7, 21, 24.5, g, sl, fr, 1.5, 2.5, 2)          # the lanterns along the halls
-    for v in (110, 82, 55, 32, 4, -106, -135): m.cbox(-100, -88, v - 7, v + 7, 21, 24.5, g, sl, fr, 1.5, 2.5, 2)
-    for u in (-67, -12, 15): m.cbox(u - 7, u + 7, -140, -128, 21, 24.5, g, sl, fr, 1.5, 2.5, 2)
-    m.box(-75, 27, -83, -26, 21, 23.5, fr)                                                                 # the galleria: a long glass street
-    m.cbox(-82, 30, -70, -39, 21, 29.5, g, sl, sl, 1, 6, 5)
-    for v0, v1 in ((-97, -70), (-39, -12)): m.cbox(-111.6, -80, v0, v1, 0, 29.5, g, sl, fr)                     # the river pavilion
-    m.cbox(-111.6, -80, -70, -39, 0, 40, g, sl, fr)
-    U, V = [(27, 53), (53, 84), (84, 111)], [(-98, -70), (-70, -39), (-39, -11)]                              # the crystal palace: 3 x 3 boxes, stepping up to the middle
-    for i, (u0, u1) in enumerate(U):
-        for j, (v0, v1) in enumerate(V): m.cbox(u0, u1, v0, v1, 0, (31, 41, 54)[(i == 1) + (j == 1)], g, sl, sl)
-    for v0, v1 in ((-127, -98), (-11, 16)): m.cbox(53, 84, v0, v1, 0, 31, g, sl, sl)
-    for v0, v1 in ((-125, -98), (-11, 20)): m.cbox(37, 53, v0, v1, 21, 24.5, g, sl, fr, 1.5, 3, 2)
-    m.box(110, 121, -66, -43, 5.5, 7, fr); [m.box(119, 120, v, v + 1, 0, 5.5, fr) for v in (-65, -55, -45)]  # the canopy on Eleventh Avenue
+    # The LiDAR has every roof flat to its edge, at 21, 24, 31, 40 and 55 m: crisp steps with a thin bevel, one crystal and not a pile of boxes
+    g, met, pale = (52, 112, 98), (176, 186, 188), (204, 208, 206)
+    R = lambda *a: Polygon(rect(*a)); U = lambda *a: unary_union([R(*q) for q in a])
+    hall = Polygon([(-111, -152), (85, -152), (85, 153), (-57, 153), (-57, 126), (-111, 126)])
+    m.slab(hall, 0, 21, g, met, 2.4, corner=2)
+    for u in (-94.5, 45):                                                                                  # the raised glazed strips over the concourses, a lantern to each bay
+        for k in range(-5, 6):
+            v = -13 + 27.4 * k
+            if -146 < v < 122 and not (-103 < v < 8): m.slab(R(u - 8, u + 8, v - 9, v + 9), 21, 24, g, met, 1.5)
+    for u in (-67, -40, -12, 15): m.slab(R(u - 8, u + 8, -142, -127), 21, 24, g, met, 1.5)
+    m.slab(U((-80, 26, -84, -26)), 21, 24.2, g, met, 1.5)
+    greens = [(116, 132, 92), (122, 136, 96), (112, 128, 90), (126, 138, 100)]                               # the sedum roof, a bay at a time, between its walkways and air handlers
+    for a in range(5):
+        for b in range(11):
+            u0, v0 = -82 + a * 23.2, -140 + b * 27.4
+            if v0 + 25 > -88 and v0 < -22 or u0 + 21.4 > 35: continue
+            if v0 + 25.6 > 124 and u0 < -58 or v0 < -120: continue
+            m.box(u0, u0 + 21.6, v0, min(v0 + 25.6, 150), 21, 21.4, pale, greens[(a * 3 + b * 5) % 4])
+            if (a + b) % 2 == 0: m.box(u0 + 7, u0 + 15, v0 + 9, v0 + 14, 21.4, 24, (214, 216, 214), (190, 194, 194))
+    m.slab(U((25.5, 111, -97.5, -12.5), (54, 84.5, -125, 15), (-82, 27, -70, -40), (-111.6, -80, -97, -12)), 0, 31, g, met, 2.6)     # the galleria, the river pavilion, the foot of the palace
+    m.slab(U((25.5, 111, -70, -40), (54, 84.5, -97.5, -12.5)), 0, 40.5, g, met, 2.6); m.slab(R(-111.6, -80, -70, -40), 0, 40.5, g, met, 2.6)
+    m.slab(R(54, 84.5, -70, -40), 0, 54, g, met, 2.6); m.hip(58, 80.5, -66, -44, 54, 55.6, met, 9)
+    m.box(110, 124, -72, -38, 6, 6.9, pale); [m.box(122, 122.6, v, v + 0.6, 0, 6, pale) for v in (-71, -63, -55, -47, -39)]    # the canopy on Eleventh Avenue
+    m.best((1, 0.75), (66, -40), 175, 66)
+    m.box(84.6, 86.4, -150, -100, 4.4, 5.2, pale); m.box(84.6, 86.4, 18, 150, 4.4, 5.2, pale)
 
 
 @nyc('Stock Exchange', -74.011255, 40.706925, 63.4, (9, -28))                                              # u runs along Broad Street, the street is at v < 0

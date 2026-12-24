@@ -669,10 +669,11 @@ export function initOrbit(ctx) {
   function updateOcclusion(bearing) {
     const r = (bearing * Math.PI) / 180;
     const fx = Math.sin(r), fy = Math.cos(r);
+    const half = Math.max(70, ((q && q.t && meshes.towers.find((x) => x.n === q.t.n && x.model)) || { w: 0 }).w * 0.45);   // (a wide landmark is hidden by more of them)
     for (const o of occl) {
       const along = o.dx * -fx + o.dy * -fy; // how far it is towards the camera from the tower
       const side = Math.abs(o.dx * fy - o.dy * fx); // how far off the line of sight
-      const inFront = along > 12 && side < 70;
+      const inFront = along > 12 && side < half;
       if (inFront !== o.low) {
         o.low = inFront;
         map.setFeatureState({ source: 'orb-city', id: o.id }, { low: inFront });
@@ -794,12 +795,12 @@ export function initOrbit(ctx) {
     const winH = boxH;
     const free = Math.max(120, winH - pad.top - pad.bottom);
     const mpp0 = 78271.5 * Math.cos((t.p[1] * Math.PI) / 180);
-    const sinP = Math.sin((PITCH * Math.PI) / 180);
     const mesh = (meshes.ok && t.k === 'lm' && meshes.towers.find((x) => x.n === t.n && x.model)) || null; // a modelled landmark: framed by what is really drawn
+    const pitch = (mesh && mesh.look && mesh.look[4]) || PITCH, sinP = Math.sin((pitch * Math.PI) / 180);
     const hh = mesh ? Math.max(mesh.h, 40) : t.k === 'lm' ? Math.max(t.h, cfg ? 40 : 85) : t.h; // a landmark is low: frame it as if it stood a little taller
     let zoom = Math.max(14.4, Math.min(cfg || mesh ? 17.4 : 16.9, Math.log2((mpp0 * 0.86 * free) / (1.15 * sinP * hh))));
     // a wide one (a stadium, a mall) must fit across the screen too: its width, with a margin for the turn
-    const wide = t.w || (mesh ? Math.min(mesh.w * (mesh.h > 100 ? 0.55 : 1), 340) : 0);
+    const wide = t.w || (mesh ? (mesh.look && mesh.look[3]) || Math.min(mesh.w * (mesh.h > 100 ? 0.55 : 1), 340) : 0);
     if (wide) zoom = Math.min(zoom, Math.max(14.2, Math.log2((0.8 * (map.getContainer().clientWidth || 400) * mpp0) / (wide * 1.45))));
     const pxTall = (1.15 * sinP * hh * Math.pow(2, zoom)) / mpp0;
     const baseY = pad.top + free / 2 + pxTall / 2;
@@ -808,6 +809,7 @@ export function initOrbit(ctx) {
     let last = performance.now();
     let lastOcc = 0;
     let center = t.p;
+    if (mesh && mesh.look) { center = [mesh.lon + mesh.look[0] / 84200, mesh.lat + mesh.look[1] / 111000]; bearing = mesh.look[2] - 20; }   // its best side: the slow turn passes it just after arriving
     if (t.k === 'nat') {                                  // a mountain, lake, river or park: high and steep over the terrain, centred in the free area
       zoom = t.z; top = pad.top;
       // Mostly north at the top, with some give so a river or ridge still fits: looking along a river from either end shows the same thing, so take
@@ -830,7 +832,7 @@ export function initOrbit(ctx) {
         }
       }
     }
-    const cam = { center, zoom, pitch: t.k === 'nat' ? t.pitch : PITCH, bearing, padding: { top, bottom: pad.bottom, left: 0, right: 0 } };
+    const cam = { center, zoom, pitch: t.k === 'nat' ? t.pitch : pitch, bearing, padding: { top, bottom: pad.bottom, left: 0, right: 0 } };
     let spinT0 = performance.now(), lastSpin = spinT0, touched = false, swayT = 0;
     const RAMP_MS = 1800;                                     // the orbit or sway eases in after the camera arrives, instead of starting at full speed
     const ramp = (now) => { const x = Math.max(0, Math.min(1, (now - (arriveAt || now)) / RAMP_MS)); return x * x * (3 - 2 * x); };
