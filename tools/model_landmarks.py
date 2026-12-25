@@ -739,19 +739,37 @@ def morgan(m):
     m.best((-0.85, -1.2), (24, -20), 42, 40)
 
 
-@tower('Four World Trade Center', -74.01196, 40.7103, -29)                                                    # a parallelogram to the 218 m terrace, a trapezoid above it; the memorial is at -u, Church Street at +u
+@tower('Four World Trade Center', -74.01196, 40.7103, -29)                                                    # a parallelogram to the 218 m terrace, a trapezoid above it; the memorial is at -u, Church Street at +u. Its glass is js/meshes.js, pattern 9
 def wtc4(m):
-    gl, gl2, ln, rf, pod = (176, 200, 214), (150, 178, 196), (204, 218, 226), (166, 172, 176), (128, 146, 158)
+    gl, gl2, rf, stl, dk, gran = (166, 192, 208), (118, 146, 164), (158, 162, 164), (184, 190, 194), (70, 74, 78), (40, 42, 46)
+    base = [(-48, 26), (-35.2, -31.7), (26.6, -31.7), (14.2, 26)]                                              # below 45 m the corners are whole
     low = [(-48, 26), (-36.6, -26), (-31.8, -26), (-30.2, -31.7), (26.6, -31.7), (16, 20.4), (10.6, 20.4), (10.6, 26)]; up = [(-17, 26), (-35.4, -26), (-31.8, -26), (-30.2, -31.7), (26.6, -31.7), (16, 20.4), (10.6, 20.4), (10.6, 26)]
-    m.prism([(-36, 32), (-36, 20), (10, -31.5), (38, -31.5), (38, 32)], 0, 23, pod, rf); m.prism([(-46, 35.5), (-46, 24), (-36, 24), (-36, 32), (43, 32), (43, 35.5)], 0, 6, pod, rf)
-    for r, z0, z1 in ((low, 0, 218), (up, 218, 298)):
-        m.prism(r, z0, z1, gl, rf); r = ccw(r)
+    def tub(ring, z0, roof, z1, col):
+        """Glass walls that rise past the roof as a parapet."""
+        r = ccw(ring); n = [min(list(Polygon(r).buffer(-0.9, join_style=2).exterior.coords)[:-1], key=lambda q: math.dist(p, q)) for p in r]
+        m.loft(r, z0, r, z1, col); m.cap(n, roof, rf); m.loft(n[::-1], roof, n[::-1], z1, stl)
+        for a, b, c, d in zip(r, r[1:] + r[:1], n[1:] + n[:1], n): m.face([(*a, z1), (*b, z1), (*c, z1), (*d, z1)], stl)
+    m.prism(base, 14.3, 45, gl, rf); tub(low, 45, 217.4, 219, gl); tub(up, 217.4, 293, 298, gl)
+    for r, z0, z1 in ((low, 45, 217.4), (up, 219, 298)):
+        r = ccw(r)
         for p, q in zip(r, r[1:] + r[:1]):
-            L = math.dist(p, q)
-            for k in range(math.ceil((max(z0, 14) + 1) / 8.2), int((z1 - 1) / 8.2) + 1): m.panel(p, q, 0, L, 8.2 * k, 8.2 * k + 0.55, ln, 0.1)
-            if L < 8: m.panel(p, q, 0, L, max(z0, 14), z1 - 0.5, gl2, 0.15)                                    # the notched corners, darker
-    m.panel((-48, 26), (-36.6, -26), 1.5, 51, 0.5, 13.5, (74, 84, 94), 0.12)                                   # the lobby's glass wall, facing the memorial
-    m.best((-1, -0.35), (0, 0), 290, 64)
+            if math.dist(p, q) < 8: m.panel(p, q, 0, math.dist(p, q), z0, z1, gl2, 0.12)                       # the notched corners, darker
+    m.box(-7, 8, -27, 12, 293, 297.6, stl, rf); m.box(-24, -11, -24, 6, 293, 295.4, stl, rf)                    # plant on the roof, below the parapet
+    # the lobby, 14 m high, open to the memorial: clear glass, dark stone inside
+    m.prism([(-47.6, 25.6), (-34.9, -31.3), (26.4, -31.3), (14, 25.6)], 0, 14.3, dk)
+    W = ((-47.6, 25.6), (-34.9, -31.3)); L = math.dist(*W); m.panel(*W, 0.6, L - 0.6, 0.3, 13.6, (86, 104, 118), 0.1); m.panel(*W, 14, L - 14, 0.3, 9.4, gran, 0.2)
+    for i in range(20): s = 0.6 + (L - 1.2) * i / 19; m.panel(*W, s - 0.1, s + 0.1, 0.3, 13.6, stl, 0.35)
+    m.panel(*W, L * 0.42, L * 0.58, 0.3, 3.4, (150, 170, 182), 0.45); m.panel(*W, 0, L, 13.6, 14.4, stl, 0.5)
+    X = ((-34.9, -31.3), (26.4, -31.3)); m.panel(*X, 0.6, 60.7, 0.3, 13.6, (86, 104, 118), 0.1); [m.panel(*X, 0.6 + 60 * i / 20 - 0.1, 0.6 + 60 * i / 20 + 0.1, 0.3, 13.6, stl, 0.35) for i in range(21)]; m.panel(*X, 0, 61.3, 13.6, 14.4, stl, 0.5)
+    # the shops along Church and Dey Streets: three floors behind steel fins, clear glass at the pavement and in the middle
+    m.prism([(-36, 32), (-36, 20), (10, -31.5), (38, -31.5), (38, 32)], 0, 23, stl, rf); m.prism([(-46, 35.5), (-46, 24), (-36, 24), (-36, 32), (43, 32), (43, 35.5)], 5.2, 6, stl, rf)
+    for p, q in (((38, -31.5), (38, 32)), ((38, 32), (-36, 32))):
+        L = math.dist(p, q); m.panel(p, q, 0.5, L - 0.5, 0.3, 5, (86, 104, 118), 0.12); m.panel(p, q, 0.5, L - 0.5, 6.4, 22, (112, 130, 142), 0.12); m.panel(p, q, L * 0.38, L * 0.62, 0.3, 22, (66, 84, 98), 0.2)
+        for z in (5, 10.8, 16.4, 22): m.panel(p, q, 0, L, z, z + 0.7, stl, 0.45)
+        for i in range(int(L // 1.52) + 1):
+            s = 0.3 + 1.52 * i
+            if not L * 0.38 < s < L * 0.62: m.panel(p, q, s - 0.16, s + 0.16, 5.7, 22, (206, 211, 214), 0.6)
+    m.best((-1, 0.3), (0, 0), 290, 66)
 
 
 @nyc('Chelsea Market', -74.00605, 40.74245, -29)                                                              # Ninth Avenue is at u = 117, Tenth at -128; 15th Street at v = -22.5, 16th at 43

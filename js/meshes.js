@@ -38,6 +38,7 @@ float line(float x, float w) {
 // 6, 7: a glass wall. It reflects the sky above and the street below, shows the inside behind (6: deep halls, the
 // Javits), and has a fine frame of u_pat.y by u_pat.z metres. Its own colour (v_col) is the tint.
 vec3 glass(vec3 n) {
+  bool bronze = u_pat.x > 7.5 && u_pat.x < 8.5, silver = u_pat.x > 8.5;             // 8: the Seagram; 9: near-mirror glass with hardly a joint (Four World Trade Center)
   vec3 e = normalize(u_eye - v_pos);
   if (dot(n, e) < 0.0) n = -n;
   vec3 a = abs(n.z) > 0.95 ? vec3(0.87, -0.48, 0.0) : normalize(vec3(-n.y, n.x, 0.0)), b = cross(n, a); // along and up the pane
@@ -59,16 +60,21 @@ vec3 glass(vec3 n) {
     inside *= 1.0 - 0.45 * line(w.y / 9.1, 0.10) - 0.3 * line(w.x / 9.1, 0.07);
     inside += 0.10 * low * step(0.55, hash(floor(w / vec2(4.5, 9.1))));
   }
-  if (u_pat.x > 7.5) {                                                                // 8: bronze and amber glass, the ceilings lit behind it (the Seagram)
+  if (bronze) {                                                                // 8: bronze and amber glass, the ceilings lit behind it (the Seagram)
     float lit = step(0.35, hash(floor(vec2(q.x / (u_pat.y * 3.0), g.y))));
     inside = mix(v_col * 0.6, vec3(0.86, 0.72, 0.50), 0.22 * lit * line(g.y - 0.12, 0.35));
     mirror *= vec3(0.86, 0.78, 0.70);
   }
   float sun = 0.84 + 0.24 * abs(dot(n, normalize(vec3(-0.45, -0.55, 0.7))));
   float k = clamp(0.34 + 0.6 * pow(1.0 - cs, 3.0) + 0.25 * clamp(v_pos.z / 55.0, 0.0, 1.0) + (n.z > 0.3 ? 0.2 : 0.0), 0.0, 0.92);
-  if (u_pat.x > 6.5) k *= u_pat.x > 7.5 ? 0.42 : 0.62;                               // (darker, less mirror-like glass than the Javits)
-  vec3 c = mix(inside, mirror, k) * sun * (1.0 + 0.3 * smoothstep(0.1, 0.8, e.z));   // (seen from the air it would sink into the dark: a little more light)
-  if (u_pat.x > 7.5) return mix(c, vec3(0.215, 0.175, 0.145) * sun, 0.9 * line(g.y, 0.26)); // (its spandrels; the mullions are modelled)
+  if (silver) {                                                                      // it takes the colour of the sky, paler as it climbs, over a soft metal sheen
+    vec3 air = mix(vec3(0.58, 0.68, 0.76), vec3(0.76, 0.84, 0.90), clamp(v_pos.z / 300.0 + 0.22 * (cloud - 0.5), 0.0, 1.0));
+    mirror = mix(mirror, air, 0.62); inside = v_col * 0.8; k = clamp(0.8 + 0.2 * pow(1.0 - cs, 2.0), 0.0, 0.96) * smoothstep(-6.0, 16.0, v_pos.z);
+  } else if (u_pat.x > 6.5) k *= bronze ? 0.42 : 0.62;                               // (darker, less mirror-like glass than the Javits)
+  if (silver) sun = 0.70 + 0.36 * abs(dot(n, normalize(vec3(-0.45, -0.55, 0.7))));       // (its faces keep apart)
+  vec3 c = mix(inside, mirror, k) * sun * (1.0 + (silver ? 0.06 : 0.3) * smoothstep(0.1, 0.8, e.z));   // (seen from the air it would sink into the dark: a little more light)
+  if (bronze) return mix(c, vec3(0.215, 0.175, 0.145) * sun, 0.9 * line(g.y, 0.26)); // (its spandrels; the mullions are modelled)
+  if (silver) return mix(c, vec3(0.44, 0.53, 0.60) * sun, max(0.30 * line(g.x, 0.05), 0.42 * line(g.y, 0.05)));
   float m = max(line(g.x, 0.045), line(g.y, 0.045)), mm = max(line(g.x / 3.0, 0.03), line(g.y / 3.0, 0.03));
   return mix(c, vec3(0.13, 0.19, 0.20), 0.5 * m + 0.25 * mm);
 }
@@ -107,7 +113,7 @@ void main() {
       c *= 1.0 + 0.12 * step(0.3, fract(v)) * step(0.14, fract(u)); // the glass a little lighter
     }
   }
-  if (u_pat.x > 7.5 ? v_col.r > v_col.b + 0.15 && v_col.r < 0.4 && abs(n.z) < 0.5 : u_pat.x > 5.5 && v_col.b > v_col.r + 0.1) c = glass(n);
+  if (u_pat.x > 7.5 && u_pat.x < 8.5 ? v_col.r > v_col.b + 0.15 && v_col.r < 0.4 && abs(n.z) < 0.5 : u_pat.x > 5.5 && v_col.b > v_col.r + 0.1) c = glass(n);
   else if (u_pat.x > 5.5 && u_pat.x < 6.5 && abs(n.z) > 0.95) {                                                                // the Javits's roof
     if (v_col.g > v_col.r + 0.1) c *= 0.93 + 0.09 * hash(floor(v_pos.xy / 1.5)) + 0.07 * sin(v_pos.x * 0.11 + 2.0 * sin(v_pos.y * 0.07)); // sedum: patchy, never one green
     else if (v_col.b < 0.3 && v_col.b > v_col.r + 0.05) c = mix(v_col * 1.5, vec3(0.50, 0.55, 0.60), 0.20 + 0.1 * (dot(n, vec3(3.0, -2.0, 0.0)))) * (1.0 + 0.35 * max(line(dot(v_pos.xy, vec2(0.8763, -0.4818)) / 3.05, 0.05), line(dot(v_pos.xy, vec2(0.4818, 0.8763)) / 3.05, 0.05))); // dark glass panes
@@ -126,6 +132,7 @@ export const PATTERN = {
   '432 Park Avenue': [3, 4.6, 0],
   'Seagram Building': [8, 1.41, 3.72],
   'Javits Center': [6, 3.05, 3.05],
+  'Four World Trade Center': [9, 1.52, 4.115],
   'United Nations': [7, 1.45, 3.7],
 };
 /** Where the eye stands in the model's own metres: the point the projection sends to x = y = w = 0. */
